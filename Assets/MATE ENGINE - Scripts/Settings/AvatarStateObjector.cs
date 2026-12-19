@@ -17,6 +17,22 @@ public class AvatarStateObjector : MonoBehaviour
         [NonSerialized] public float currentLerp;
         [NonSerialized] public bool wasActive;
         [NonSerialized] public bool initialized;
+        private RuntimeAnimatorController controller;
+        private string parameterName;
+        private bool isBool;
+
+        public bool UsesBool(Animator animator)
+        {
+            var activeController = animator.runtimeAnimatorController;
+            if (activeController == null) return false;
+            if (controller != activeController || parameterName != stateName)
+            {
+                controller = activeController;
+                parameterName = stateName;
+                isBool = animator.HasParameter(stateName, AnimatorControllerParameterType.Bool);
+            }
+            return isBool;
+        }
     }
 
     private Animator cachedAnimator;
@@ -78,7 +94,7 @@ public class AvatarStateObjector : MonoBehaviour
 
             bool shouldBeActive = false;
 
-            if (cachedAnimator.HasParameter(rule.stateName, AnimatorControllerParameterType.Bool))
+            if (rule.UsesBool(cachedAnimator))
                 shouldBeActive = cachedAnimator.GetBool(rule.stateName);
             else
             {

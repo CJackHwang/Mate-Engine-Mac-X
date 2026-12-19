@@ -97,6 +97,7 @@ public class SettingsHandlerBigScreen : MonoBehaviour
     {
         public SaveLoadHandler.SettingsData.TimerEntry e;
         public TMP_Text countdown;
+        public long displayedSeconds = long.MinValue;
         public TMP_Dropdown hours;
         public TMP_Dropdown minutes;
         public InputField text;
@@ -115,6 +116,7 @@ public class SettingsHandlerBigScreen : MonoBehaviour
 
     void UpdateTimerLabels()
     {
+        if (timerRows.Count == 0) return;
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         foreach (var r in timerRows)
         {
@@ -122,6 +124,8 @@ public class SettingsHandlerBigScreen : MonoBehaviour
             long sec = 0;
             if (r.e.running && r.e.targetUnix > 0) sec = Math.Max(0, r.e.targetUnix - now);
             else sec = r.e.presetSeconds;
+            if (r.displayedSeconds == sec) continue;
+            r.displayedSeconds = sec;
             int hh = (int)(sec / 3600);
             int mm = (int)((sec % 3600) / 60);
             int ss = (int)(sec % 60);

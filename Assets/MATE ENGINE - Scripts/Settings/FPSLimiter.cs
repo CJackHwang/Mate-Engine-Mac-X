@@ -41,6 +41,9 @@ public class FPSLimiter : MonoBehaviour
 
     public void ApplyFPSLimit()
     {
+        targetFPS = Mathf.Clamp(targetFPS, 15, 165);
+        if (previousFPS == targetFPS && Application.targetFrameRate == targetFPS && QualitySettings.vSyncCount == 0)
+            return;
         Application.targetFrameRate = targetFPS;
         QualitySettings.vSyncCount = 0;
         previousFPS = targetFPS;
