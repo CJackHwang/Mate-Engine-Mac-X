@@ -11,6 +11,7 @@ namespace LLMUnitySamples
 {
     public class ChatBot : MonoBehaviour
     {
+        public AudioSource streamAudioSource;
         public Transform chatContainer;
         public Color playerColor = new Color32(75, 70, 80, 255);
         public Color aiColor = new Color32(70, 80, 80, 255);
