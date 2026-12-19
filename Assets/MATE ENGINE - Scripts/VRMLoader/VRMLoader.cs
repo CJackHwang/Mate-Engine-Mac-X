@@ -27,7 +27,7 @@ public class VRMLoader : MonoBehaviour
     private GameObject currentModel;
     private bool isLoading = false;
     private const string LegacyModelPathKey = "SavedPathModel";
-    private RuntimeGltfInstance currentGltf;
+    private GameObject loadCanvas;
     private AssetBundle currentBundle;
 
     void Start()
@@ -60,7 +60,8 @@ public class VRMLoader : MonoBehaviour
 
     private void ShowLoadButton()
     {
-        var canvas = new GameObject("LoadVRMCanvas");
+        if (loadCanvas || isLoading || currentModel) return;
+        var canvas = loadCanvas = new GameObject("LoadVRMCanvas");
         var c = canvas.AddComponent<Canvas>();
         c.renderMode = RenderMode.ScreenSpaceOverlay;
         c.sortingOrder = 9999;
@@ -104,7 +105,6 @@ public class VRMLoader : MonoBehaviour
 
         CreateButton("LoadVRMButton", LocText.T("LOAD_VRM_MODEL", "Load VRM Model"), new Vector2(260, 60), Vector2.zero, 22, () =>
         {
-            Destroy(canvas);
             OpenFileDialogAndLoadVRM();
         });
         CreateButton("CloseLoadButton", LocText.T("CLOSE", "关闭"), new Vector2(140, 40), new Vector2(0, -85f), 18, () =>
@@ -158,113 +158,38 @@ public class VRMLoader : MonoBehaviour
     }
 
 
-    public void OpenFileDialogAndLoadVRM()
+    public async void OpenFileDialogAndLoadVRM()
     {
         if (isLoading) return;
-
         isLoading = true;
-        var extensions = new[] { new ExtensionFilter("Model Files", "vrm", "me", "prefab") };
-        string[] paths = StandaloneFileBrowser.OpenFilePanel("Select Model File", "", extensions, false);
-        if (paths.Length > 0 && !string.IsNullOrEmpty(paths[0]))
+        string[] paths;
+        try
+        {
+            var extensions = new[] { new ExtensionFilter("Model Files", "vrm", "me", "prefab") };
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+            paths = await Task.Run(() => StandaloneFileBrowser.OpenFilePanel("Select Model File", "", extensions, false));
+#else
+            paths = StandaloneFileBrowser.OpenFilePanel("Select Model File", "", extensions, false);
+#endif
+        }
+        finally
+        {
+            isLoading = false;
+        }
+        if (this && paths.Length > 0 && !string.IsNullOrEmpty(paths[0]))
             LoadVRM(paths[0]);
-
-        isLoading = false;
     }
 
     public async void LoadVRM(string path)
     {
-        if (path.EndsWith(".me", StringComparison.OrdinalIgnoreCase))
-        {
-            LoadAssetBundleModel(path);
-            if (SaveLoadHandler.Instance != null)
-            {
-                SaveLoadHandler.Instance.data.selectedModelPath = path;
-                SaveLoadHandler.Instance.SaveToDisk();
-            }
-            return;
-        }
-
-        if (IsDLCReference(path))
-        {
-            GameObject prefab = FindDLCByName(path);
-            if (prefab != null)
-            {
-                GameObject instance = Instantiate(prefab);
-                FinalizeLoadedModel(instance, path);
-                if (SaveLoadHandler.Instance != null)
-                {
-                    SaveLoadHandler.Instance.data.selectedModelPath = path;
-                    SaveLoadHandler.Instance.SaveToDisk();
-                }
-            }
-            else
-            {
-                Debug.LogError("[VRMLoader] DLC Prefab not found: " + path);
-            }
-            return;
-        }
-
-        if (!File.Exists(path))
-        {
-            Debug.LogWarning("[VRMLoader] Model file not found: " + path);
-            return;
-        }
-
+        if (isLoading || string.IsNullOrEmpty(path)) return;
+        isLoading = true;
+        bool loaded = false;
         try
         {
-            byte[] fileData = await Task.Run(() => File.ReadAllBytes(path));
-            if (fileData == null || fileData.Length == 0) return;
-
-            GameObject loadedModel = null;
-
-            try
-            {
-                var glbData = new GlbFileParser(path).Parse();
-                var vrm10Data = Vrm10Data.Parse(glbData);
-                if (vrm10Data != null)
-                {
-                    using var importer10 = new Vrm10Importer(vrm10Data);
-                    var instance10 = await importer10.LoadAsync(new ImmediateCaller());
-                    if (instance10.Root != null)
-                    {
-                        loadedModel = instance10.Root;
-                        currentGltf = instance10;
-                        loadedModel.AddComponent<GltfInstanceDisposer>().Bind(instance10);
-                    }
-
-                }
-            }
-            catch { }
-
-            if (loadedModel == null)
-            {
-                try
-                {
-                    using var gltfData = new GlbBinaryParser(fileData, path).Parse();
-                    VRMImporterContext importer = null;
-                    try
-                    {
-                        importer = new VRMImporterContext(new VRMData(gltfData));
-                        var instance = await importer.LoadAsync(new ImmediateCaller());
-                        if (instance.Root != null)
-                        {
-                            loadedModel = instance.Root;
-                            currentGltf = instance;
-                            loadedModel.AddComponent<GltfInstanceDisposer>().Bind(instance);
-                        }
-
-                    }
-                    finally
-                    {
-                        importer?.Dispose();
-                    }
-                }
-                catch { return; }
-            }
-
-            if (loadedModel == null) return;
-
-            FinalizeLoadedModel(loadedModel, path);
+            loaded = await TryLoadModel(path);
+            if (!this || !loaded) return;
+            if (loadCanvas) Destroy(loadCanvas);
             if (SaveLoadHandler.Instance != null)
             {
                 SaveLoadHandler.Instance.data.selectedModelPath = path;
@@ -273,17 +198,66 @@ public class VRMLoader : MonoBehaviour
         }
         catch (Exception ex)
         {
-            Debug.LogError("[VRMLoader] Failed to load model: " + ex.Message);
+            Debug.LogException(ex);
+        }
+        finally
+        {
+            isLoading = false;
+            if (!loaded && this && !currentModel) ShowLoadButton();
         }
     }
 
-    private void LoadAssetBundleModel(string path)
+    private async Task<bool> TryLoadModel(string path)
+    {
+        if (path.EndsWith(".me", StringComparison.OrdinalIgnoreCase))
+            return LoadAssetBundleModel(path);
+
+        if (IsDLCReference(path))
+        {
+            var prefab = FindDLCByName(path);
+            if (!prefab)
+            {
+                Debug.LogWarning("[VRMLoader] 找不到预设模型 " + path);
+                return false;
+            }
+            FinalizeLoadedModel(Instantiate(prefab), path);
+            return true;
+        }
+
+        var bytes = await Task.Run(() => File.ReadAllBytes(path));
+        if (!this) return false;
+        using var data = new GlbBinaryParser(bytes, path).Parse();
+        var vrm10 = Vrm10Data.Parse(data);
+        var caller = new RuntimeOnlyAwaitCaller();
+        RuntimeGltfInstance instance;
+        if (vrm10 != null)
+        {
+            using var importer = new Vrm10Importer(vrm10);
+            instance = await importer.LoadAsync(caller);
+        }
+        else
+        {
+            using var importer = new VRMImporterContext(new VRMData(data));
+            instance = await importer.LoadAsync(caller);
+        }
+        if (!instance || !instance.Root) return false;
+        if (!this)
+        {
+            Destroy(instance.Root);
+            return false;
+        }
+        instance.Root.AddComponent<GltfInstanceDisposer>().Bind(instance);
+        FinalizeLoadedModel(instance.Root, path);
+        return true;
+    }
+
+    private bool LoadAssetBundleModel(string path)
     {
         var bundle = AssetBundle.LoadFromFile(path);
         if (bundle == null)
         {
             Debug.LogError("[VRMLoader] Failed to load AssetBundle at: " + path);
-            return;
+            return false;
         }
 
         var prefab = bundle.LoadAllAssets<GameObject>().FirstOrDefault();
@@ -291,11 +265,12 @@ public class VRMLoader : MonoBehaviour
         {
             Debug.LogError("[VRMLoader] No prefab found in AssetBundle.");
             bundle.Unload(true);
-            return;
+            return false;
         }
 
         var instance = Instantiate(prefab);
         FinalizeLoadedModel(instance, path, bundle);
+        return true;
     }
 
     private void FinalizeLoadedModel(GameObject loadedModel, string path, AssetBundle bundle = null)
@@ -366,7 +341,7 @@ public class VRMLoader : MonoBehaviour
         if (MEModLoader.Instance != null)
             MEModLoader.Instance.AssignHandlersForCurrentAvatar(loadedModel);
 
-        StartCoroutine(ReleaseRamAndUnloadAssetsCo());
+        Resources.UnloadUnusedAssets();
         SettingsHandlerUtility.ReloadAllSettingsHandlers();
     }
 
@@ -403,7 +378,7 @@ public class VRMLoader : MonoBehaviour
         if (MEModLoader.Instance != null && mainModel != null)
             MEModLoader.Instance.AssignHandlersForCurrentAvatar(mainModel);
 
-        StartCoroutine(ReleaseRamAndUnloadAssetsCo());
+        Resources.UnloadUnusedAssets();
     }
 
     private void DisableMainModel()
@@ -436,7 +411,6 @@ public class VRMLoader : MonoBehaviour
             currentBundle = null;
         }
 
-        currentGltf = null;
 
         if (!skipRawImageCleanup)
             CleanupAllRawImagesInScene();
@@ -539,17 +513,8 @@ public class VRMLoader : MonoBehaviour
         if (MEModLoader.Instance != null && mainModel != null)
             MEModLoader.Instance.AssignHandlersForCurrentAvatar(mainModel);
 
-        StartCoroutine(ReleaseRamAndUnloadAssetsCo());
+        Resources.UnloadUnusedAssets();
         SettingsHandlerUtility.ReloadAllSettingsHandlers();
-    }
-
-    private System.Collections.IEnumerator ReleaseRamAndUnloadAssetsCo()
-    {
-        yield return Resources.UnloadUnusedAssets();
-        yield return null;
-        System.GC.Collect();
-        System.GC.WaitForPendingFinalizers();
-        System.GC.Collect();
     }
 
     private void CleanupRawImages(GameObject obj)

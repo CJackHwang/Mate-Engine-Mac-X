@@ -21,7 +21,7 @@ namespace SFB {
         private static string RunAppleScript(string script) {
             string tempFile = Path.Combine(
                 Path.GetTempPath(),
-                "mate-engine-sfb-" + Process.GetCurrentProcess().Id + ".applescript");
+                "mate-engine-sfb-" + Guid.NewGuid().ToString("N") + ".applescript");
 
             try {
                 File.WriteAllText(tempFile, script, new UTF8Encoding(false));
@@ -37,8 +37,9 @@ namespace SFB {
                 };
 
                 using (Process process = Process.Start(startInfo)) {
+                    var errors = process.StandardError.ReadToEndAsync();
                     string output = process.StandardOutput.ReadToEnd();
-                    string error = process.StandardError.ReadToEnd();
+                    string error = errors.GetAwaiter().GetResult();
                     process.WaitForExit();
                     if (process.ExitCode != 0) {
                         UnityEngine.Debug.LogWarning("[StandaloneFileBrowser] " + error.Trim());
