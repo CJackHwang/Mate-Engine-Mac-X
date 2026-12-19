@@ -58,7 +58,17 @@ public class VRMLoader : MonoBehaviour
 
     public void ShowLoadButtonPublic() => ShowLoadButton();
 
-    private void ShowLoadButton()
+    private void ShowLoadButton() => StartCoroutine(ShowAfterTutorial());
+
+    private System.Collections.IEnumerator ShowAfterTutorial()
+    {
+        // 恢复模型可能在引导的 Start 之前同步失败，先等本帧初始化完成。
+        yield return null;
+        while (TutorialMenu.IsActive) yield return null;
+        CreateLoadCanvas();
+    }
+
+    private void CreateLoadCanvas()
     {
         if (loadCanvas || isLoading || currentModel) return;
         var canvas = loadCanvas = new GameObject("LoadVRMCanvas");
