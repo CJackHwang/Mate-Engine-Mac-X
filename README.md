@@ -22,10 +22,12 @@
 
 ## 1.2.0 更新
 
+[查看完整更新和社区贡献](CHANGELOG.md)
+
 | 功能 | 使用体验 |
 | --- | --- |
 | 设置面板 | 13 个分区，舞蹈数量和固定编号各占一行。滚动语言下拉列表时，背景保持原位。 |
-| 模型导入 | 文件选择改为异步处理。模型库按需加载缩略图，分开保存同名模型的预览。 |
+| 模型导入 | 使用独立的 macOS 原生文件选择器，异步等待选择结果。模型库按需加载缩略图，分开保存同名模型的预览。 |
 | 角色互动 | 修正部分模型的头部跟踪偏差，改善切换舞蹈失败后的恢复。 |
 | 聊天与语音 | 在设置中展开连接选项，配置 Anthropic 兼容服务和 GPT-SoVITS。语音默认关闭。 |
 
@@ -65,6 +67,8 @@
 ## 许可与致谢
 
 请阅读 [LICENSE.md](LICENSE.md) 中的代码和素材条款。原作素材归 Shiny 等相应权利人所有，默认角色模型归 [Yorshka Shop](https://yorshkasencho.booth.pm/) 所有。请勿随自行发布的构建再分发默认模型。使用社区版不自动获得付费 DLC 权益。
+
+特别感谢 [@saivinay1805](https://github.com/saivinay1805) 分享[下游版本](https://github.com/saivinay1805/Mate-Engine-Mac-X/releases/tag/v2.0.0)及修复思路，帮助改进 macOS 启动、模型导入、窗口跟随和透明背景。
 
 感谢 [shinyflvre](https://github.com/shinyflvre/Mate-Engine) 和 [BNDSer](https://github.com/BNDSer/Mate-Engine-Mac) 的工作。可在 [Steam](https://store.steampowered.com/app/3625270/MateEngine/) 支持原作。
 
