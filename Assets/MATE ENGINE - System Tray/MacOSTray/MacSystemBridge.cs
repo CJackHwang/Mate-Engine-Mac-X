@@ -6,6 +6,34 @@ using UnityEngine;
 
 public static class MacSystemBridge
 {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+    [DllImport("MacSystem")]
+    private static extern int MacSys_EnsureStandardDescriptors();
+
+    [DllImport("MacSystem")]
+    private static extern int MacSys_IsSocket(string path);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void InitializeDescriptors()
+    {
+        if (MacSys_EnsureStandardDescriptors() == 0)
+            Debug.LogWarning("无法补齐 macOS 标准文件描述符");
+    }
+
+    public static bool DiscordSocketAvailable()
+    {
+        if (MacSys_EnsureStandardDescriptors() == 0) return false;
+        var directory = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR")
+            ?? Environment.GetEnvironmentVariable("TMPDIR")
+            ?? Environment.GetEnvironmentVariable("TMP")
+            ?? Environment.GetEnvironmentVariable("TEMP") ?? "/tmp";
+        for (int i = 0; i < 10; i++)
+            if (MacSys_IsSocket(System.IO.Path.Combine(directory, "discord-ipc-" + i)) != 0)
+                return true;
+        return false;
+    }
+#endif
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void MacMenuActionCallback(int actionId);
 

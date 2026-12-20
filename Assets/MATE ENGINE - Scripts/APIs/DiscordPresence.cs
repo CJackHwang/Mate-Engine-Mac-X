@@ -51,94 +51,60 @@ public class DiscordPresence : MonoBehaviour
     private RichPresence presence;
     private string lastState = "";
     private Animator cachedAnimator;
-    private bool wasRPCEnabled = false;
-
+    private float nextConnectionCheck;
     private long gameStartTimestamp = 0;
-
-    void Start()
-    {
-        wasRPCEnabled = SaveLoadHandler.Instance?.data.enableDiscordRPC == true;
-        if (wasRPCEnabled)
-        {
-            try
-            {
-                InitGameStartTimestamp();
-                client = new DiscordRpcClient(appId);
-                client.Initialize();
-                ResolveAnimator();
-                UpdatePresence(force: true);
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning("[DiscordPresence] Failed to initialize Discord RPC: " + ex.Message);
-                client = null;
-                wasRPCEnabled = false;
-            }
-        }
-    }
 
     void Update()
     {
-        if (SaveLoadHandler.Instance?.data == null)
+        if (SaveLoadHandler.Instance?.data?.enableDiscordRPC != true)
+        {
+            Disconnect();
+            nextConnectionCheck = 0;
             return;
-
-        bool isEnabled = SaveLoadHandler.Instance.data.enableDiscordRPC;
-
-        if (isEnabled != wasRPCEnabled)
-        {
-            wasRPCEnabled = isEnabled;
-
-            if (isEnabled)
-            {
-                try
-                {
-                    InitGameStartTimestamp();
-                    client = new DiscordRpcClient(appId);
-                    client.Initialize();
-                    ResolveAnimator();
-                    UpdatePresence(force: true);
-                    Debug.Log("[DiscordPresence] Enabled and client initialized at runtime.");
-                }
-                catch (System.Exception ex)
-                {
-                    Debug.LogWarning("[DiscordPresence] Failed to initialize Discord RPC at runtime: " + ex.Message);
-                    client = null;
-                    wasRPCEnabled = false;
-                }
-            }
-            else
-            {
-                if (client != null)
-                {
-                    try
-                    {
-                        client.ClearPresence();
-                        client.Dispose();
-                    }
-                    catch (System.Exception) { }
-                    finally
-                    {
-                        client = null;
-                    }
-                    Debug.Log("[DiscordPresence] Disabled and client disposed at runtime.");
-                }
-            }
         }
-        if (wasRPCEnabled && client != null)
-        {
-            if (cachedAnimator == null)
-            {
-                ResolveAnimator();
-                if (cachedAnimator == null) return;
-            }
 
-            try
-            {
-                UpdatePresence();
-            }
-            catch (System.Exception) { }
+        if (client == null)
+        {
+            if (Time.unscaledTime < nextConnectionCheck) return;
+            nextConnectionCheck = Time.unscaledTime + 10f;
+            Connect();
+            return;
+        }
+
+        if (cachedAnimator == null)
+        {
+            ResolveAnimator();
+            if (cachedAnimator == null) return;
+        }
+        try { UpdatePresence(); }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("更新 Discord 状态失败 " + ex.Message);
+            Disconnect();
         }
     }
+
+    private void Connect()
+    {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+        // Discord 离线时不创建 Mono 管道，稍后重新检查。
+        if (!MacSystemBridge.DiscordSocketAvailable()) return;
+#endif
+        try
+        {
+            InitGameStartTimestamp();
+            client = new DiscordRpcClient(appId);
+            client.Initialize();
+            ResolveAnimator();
+            UpdatePresence(force: true);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning("初始化 Discord 失败 " + ex.Message);
+            Disconnect();
+        }
+    }
+
     void InitGameStartTimestamp()
     {
         if (timerMode == TimerMode.FixedStartTime)
@@ -259,21 +225,20 @@ public class DiscordPresence : MonoBehaviour
         return "";
     }
 
-    void OnApplicationQuit()
+    void OnDisable() => Disconnect();
+
+    private void Disconnect()
     {
+        if (client == null) return;
+        var current = client;
+        client = null;
         try
         {
-            if (client != null)
-            {
-                client.ClearPresence();
-                client.Dispose();
-                client = null;
-                Debug.Log("[DiscordPresence] Presence cleared and client disposed.");
-            }
+            using (current) current.ClearPresence();
         }
         catch (Exception ex)
         {
-            Debug.LogError("[DiscordPresence] Error during Discord shutdown: " + ex);
+            Debug.LogWarning("关闭 Discord 连接失败 " + ex.Message);
         }
     }
 }

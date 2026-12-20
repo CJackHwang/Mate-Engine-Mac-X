@@ -10,6 +10,41 @@ public static class MacBuild
     private const string MenuPath = "Mate Engine/Build macOS";
     private const string DefaultOutput = "Builds/macOS/MateEngineX.app";
 
+    [UnityEditor.Callbacks.PostProcessBuild(100)]
+    public static void InstallMacComponents(BuildTarget target, string path)
+    {
+        if (target != BuildTarget.StandaloneOSX) return;
+        BuildNative("--player");
+        const string system = "MacSystem.bundle/Contents/MacOS/MacSystem";
+        File.Copy("Library/MateNative/" + system, Path.Combine(path, "Contents/PlugIns", system), true);
+        File.Copy(Picker, Path.Combine(path, "Contents/MacOS/matesfbhelper"), true);
+    }
+
+    private const string Picker = "Library/MateNative/matesfbhelper";
+
+#if UNITY_EDITOR_OSX
+    [UnityEditor.InitializeOnEnterPlayMode]
+    private static void PrepareEditorPicker(EnterPlayModeOptions options)
+    {
+        if (!File.Exists(Picker) || File.GetLastWriteTimeUtc(Picker) < File.GetLastWriteTimeUtc("Tools/matesfbhelper.m"))
+            BuildNative("--picker-only");
+    }
+#endif
+
+    private static void BuildNative(string mode)
+    {
+        using (var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
+            FileName = "/bin/bash",
+            Arguments = "Tools/build_native_macos.sh " + mode,
+            UseShellExecute = false
+        }))
+        {
+            process.WaitForExit();
+            if (process.ExitCode != 0)
+                throw new UnityEditor.Build.BuildFailedException("构建 macOS 原生组件失败");
+        }
+    }
+
     [MenuItem(MenuPath)]
     public static void BuildFromMenu()
     {

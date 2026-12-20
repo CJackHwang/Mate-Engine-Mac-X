@@ -5,6 +5,29 @@
 #import <Foundation/Foundation.h>
 #import <IOSurface/IOSurface.h>
 #import <malloc/malloc.h>
+#import <fcntl.h>
+#import <unistd.h>
+#import <sys/stat.h>
+#import <errno.h>
+
+// 仅补齐缺失的标准描述符。open 自动占用最低空位，不覆盖其他线程的有效句柄。
+int MacSys_EnsureStandardDescriptors(void)
+{
+    for (int fd = 0; fd <= STDERR_FILENO; fd++) {
+        if (fcntl(fd, F_GETFD) >= 0) continue;
+        if (errno != EBADF) return 0;
+        int opened = open("/dev/null", O_RDWR);
+        if (opened < 0) return 0;
+        if (opened > STDERR_FILENO) close(opened);
+    }
+    return 1;
+}
+
+int MacSys_IsSocket(const char *path)
+{
+    struct stat info;
+    return path && stat(path, &info) == 0 && S_ISSOCK(info.st_mode);
+}
 
 #if __has_include(<ServiceManagement/SMAppService.h>)
 #import <ServiceManagement/SMAppService.h>

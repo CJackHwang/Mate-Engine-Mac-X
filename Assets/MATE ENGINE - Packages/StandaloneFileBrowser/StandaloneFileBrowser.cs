@@ -35,7 +35,7 @@ namespace SFB {
             if (Interlocked.Exchange(ref fileDialogOpen, 1) != 0) return null;
             try {
 #if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
-                // 等待 osascript 时释放主线程，完成后回到 Unity 同步上下文。
+                // 等待原生文件选择器时释放主线程，完成后回到 Unity 同步上下文。
                 var paths = await Task.Run(() => OpenFilePanel(title, directory, extensions, false));
 #else
                 var paths = await Task.FromResult(OpenFilePanel(title, directory, extensions, false));

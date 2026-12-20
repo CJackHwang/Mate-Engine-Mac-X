@@ -44,6 +44,7 @@ if [ -d "$ROOT/$OUTPUT" ] || [ -d "$OUTPUT" ]; then
   [ -d "$APP_BUNDLE" ] || APP_BUNDLE="$ROOT/$OUTPUT"
 
   echo "[build_macos] Signing $APP_BUNDLE with '$SIGN_IDENTITY'"
+  codesign --force --sign "$SIGN_IDENTITY" "$APP_BUNDLE/Contents/MacOS/matesfbhelper"
   find "$APP_BUNDLE/Contents" \( -name '*.bundle' -type d -o -name '*.dylib' -type f \) -print0 \
     | xargs -0 -n1 codesign --force --sign "$SIGN_IDENTITY"
   codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
@@ -51,6 +52,7 @@ if [ -d "$ROOT/$OUTPUT" ] || [ -d "$OUTPUT" ]; then
 
   echo "[build_macos] Checking universal architectures"
   for binary in \
+    "$APP_BUNDLE/Contents/MacOS/matesfbhelper" \
     "$APP_BUNDLE/Contents/MacOS/MateEngineX" \
     "$APP_BUNDLE"/Contents/PlugIns/*.bundle/Contents/MacOS/*; do
     [ -e "$binary" ] || continue

@@ -17,6 +17,15 @@ if [ -z "$SDK" ]; then
   exit 1
 fi
 
+# 原生选择器与 Unity 分进程运行，构建缓存不进入 Assets。
+mkdir -p "$ROOT/Library/MateNative"
+"$CLANG" -arch arm64 -arch x86_64 -isysroot "$SDK" -mmacosx-version-min=12.0 \
+  -fobjc-arc -O2 -framework Cocoa -framework UniformTypeIdentifiers \
+  "$ROOT/Tools/matesfbhelper.m" -o "$TMP/matesfbhelper"
+codesign --force --sign - "$TMP/matesfbhelper"
+mv "$TMP/matesfbhelper" "$ROOT/Library/MateNative/matesfbhelper"
+if [ "${1:-}" = "--picker-only" ]; then exit 0; fi
+
 build_bundle() {
   local name="$1"
   local bundle_id="$2"
@@ -24,7 +33,7 @@ build_bundle() {
   local src="$4"
   shift 4
 
-  local out="$ROOT/Assets/Plugins/MacOS/$name.bundle"
+  local out="$BUNDLE_DIR/$name.bundle"
   local exec_block=""
   local short_version_block=""
   if [ "$name" = "MacAudioMonitor" ]; then
@@ -70,6 +79,8 @@ PLIST
   echo "[build_native_macos] Built $out"
 }
 
+BUNDLE_DIR="$ROOT/Assets/Plugins/MacOS"
+if [ "${1:-}" = "--player" ]; then BUNDLE_DIR="$ROOT/Library/MateNative"; fi
 SRC_DIR="$ROOT/Assets/MATE ENGINE - System Tray/MacOSTray"
 
 build_bundle MacSystem com.shinymoon.mateengine.macsystem 1.0 "$SRC_DIR/MacSystem.m" \
@@ -79,6 +90,8 @@ build_bundle MacSystem com.shinymoon.mateengine.macsystem 1.0 "$SRC_DIR/MacSyste
   -framework IOSurface \
   -framework ScreenCaptureKit \
   -framework ServiceManagement
+
+if [ "${1:-}" = "--player" ]; then exit 0; fi
 
 build_bundle MacWindowList com.shinymoon.mateengine.macwindowlist 1.0 "$SRC_DIR/MacWindowList.m" \
   -framework Cocoa \
