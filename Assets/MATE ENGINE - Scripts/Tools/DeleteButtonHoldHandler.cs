@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine.EventSystems;
 using System.Collections;
 
-public class DeleteButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+public class DeleteButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
 {
     [HideInInspector] public AvatarLibraryMenu.AvatarEntry entry;
 
@@ -24,7 +24,7 @@ public class DeleteButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (holdRoutine == null)
+        if (holdRoutine == null && eventData.button == PointerEventData.InputButton.Left && GetComponent<Button>().IsInteractable())
         {
             isHolding = true;
             holdRoutine = StartCoroutine(HoldToDelete());
@@ -36,6 +36,8 @@ public class DeleteButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
         isHolding = false;
     }
 
+    public void OnPointerExit(PointerEventData eventData) => isHolding = false;
+
     private void UpdateButtonLabel()
     {
         if (labelText != null)
@@ -44,18 +46,18 @@ public class DeleteButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
 
     private IEnumerator HoldToDelete()
     {
-        float duration = 3f;
+        const float duration = 1f;
         float timeHeld = 0f;
         int lastSecond = -1;
         float pitch = 1f;
         bool completed = false;
 
-        if (labelText != null) labelText.text = "3";
+        if (labelText != null) labelText.text = "1";
         GetComponent<Button>().interactable = false;
 
         while (isHolding && timeHeld < duration)
         {
-            timeHeld += Time.deltaTime;
+            timeHeld += Time.unscaledDeltaTime;
             int currentSecond = Mathf.CeilToInt(duration - timeHeld);
 
             if (currentSecond != lastSecond)
@@ -94,7 +96,7 @@ public class DeleteButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
                 }
                 var menu = FindAnyObjectByType<AvatarLibraryMenu>();
                 if (menu != null)
-                    menu.SendMessage("RemoveAvatar", entry, SendMessageOptions.DontRequireReceiver);
+                    menu.RemoveAvatar(entry);
             }
 
             if (labelText != null) labelText.text = LocText.T("DELETED", "Deleted!");

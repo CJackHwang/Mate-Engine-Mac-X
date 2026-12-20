@@ -435,8 +435,24 @@ public class AvatarLibraryMenu : MonoBehaviour
         if (view && view.isActiveAndEnabled) view.Refresh();
     }
 
-    private void RemoveAvatar(AvatarEntry entryToRemove)
+    private static bool SameModelPath(string a, string b)
     {
+        if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return false;
+        try
+        {
+            var comparison = Application.platform == RuntimePlatform.WindowsPlayer
+                ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), comparison);
+        }
+        catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)
+        {
+            return false;
+        }
+    }
+
+    internal void RemoveAvatar(AvatarEntry entryToRemove)
+    {
+        if (entryToRemove == null) return;
         string avatarsJsonPath = Path.Combine(Application.persistentDataPath, "avatars.json");
 
         if (!File.Exists(avatarsJsonPath))
@@ -454,8 +470,7 @@ public class AvatarLibraryMenu : MonoBehaviour
             Debug.LogWarning("模型库读取失败，已取消删除。" + ex.Message);
             return;
         }
-        if (entries == null || !entries.Exists(e => e?.filePath == entryToRemove.filePath)) return;
-        entries = entries.Where(e => e?.filePath != entryToRemove.filePath).ToList();
+        if (entries == null || entries.RemoveAll(e => SameModelPath(e?.filePath, entryToRemove.filePath)) == 0) return;
 
         if (entryToRemove.isSteamWorkshop && File.Exists(entryToRemove.filePath))
         {
@@ -482,6 +497,17 @@ public class AvatarLibraryMenu : MonoBehaviour
         string newJson = JsonConvert.SerializeObject(entries, Formatting.Indented);
         File.WriteAllText(avatarsJsonPath, newJson);
 
+        var settings = SaveLoadHandler.Instance;
+        if (settings && SameModelPath(settings.data?.selectedModelPath, entryToRemove.filePath))
+        {
+            var loader = FindAnyObjectByType<VRMLoader>();
+            if (loader) loader.ActivateDefaultModel();
+            else
+            {
+                settings.data.selectedModelPath = "";
+                settings.SaveToDisk();
+            }
+        }
         ReloadAvatars();
     }
     private void SaveAvatars()
