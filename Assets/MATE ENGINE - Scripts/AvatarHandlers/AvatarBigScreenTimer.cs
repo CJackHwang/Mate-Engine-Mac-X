@@ -155,6 +155,9 @@ public class AvatarBigScreenTimer : MonoBehaviour
         {
             if (Time.time < alarmInputBlockUntil)
             {
+#if UNITY_STANDALONE_OSX
+                MacSystemBridge.ConsumeGlobalInputActivity();
+#endif
                 inspectorEvent = "Cooldown";
                 return;
             }
@@ -258,6 +261,10 @@ public class AvatarBigScreenTimer : MonoBehaviour
             bigScreenHandler.SendMessage("ActivateBigScreen");
         PlayRandomAlarm();
         alarmActive = true;
+#if UNITY_STANDALONE_OSX
+        // 清除触发之前积累的输入，冷却时间为零时也不会立刻关闭闹钟。
+        MacSystemBridge.ConsumeGlobalInputActivity();
+#endif
         alarmInputBlockUntil = Time.time + alarmInputBlockDuration;
         inspectorEvent = "Alarm triggered manually";
         StartCoroutine(ShowAlarmBubbleStreamedDelayed());

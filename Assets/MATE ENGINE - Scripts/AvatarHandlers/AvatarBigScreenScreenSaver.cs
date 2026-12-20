@@ -139,6 +139,10 @@ public class AvatarBigScreenScreenSaver : MonoBehaviour
         int timeout = TimeoutSteps[Mathf.Clamp(timeoutStep, 0, TimeoutSteps.Length - 1)];
         if (idleTimer >= timeout)
         {
+#if UNITY_STANDALONE_OSX
+            // 原生输入标记会保留到读取为止，忽略屏保启动之前的活动。
+            MacSystemBridge.ConsumeGlobalInputActivity();
+#endif
             if (avatarAnimator != null)
             {
                 avatarAnimator.SetBool("isBigScreen", true);

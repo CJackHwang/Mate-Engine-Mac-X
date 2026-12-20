@@ -147,7 +147,9 @@ public class AvatarMouseTracking : MonoBehaviour
         var localDir = headDriver.parent.InverseTransformDirection(dir);
         float yaw = Mathf.Clamp(Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg, -headYawLimit, headYawLimit);
         float pitch = Mathf.Clamp(Mathf.Asin(localDir.y) * Mathf.Rad2Deg, -headPitchLimit, headPitchLimit);
-        headDriver.localRotation = Quaternion.Slerp(headDriver.localRotation, Quaternion.Euler(-pitch, yaw, 0), Time.deltaTime * headSmoothness);
+        // 跟踪角度是相对静止姿态的偏移，保留模型导出时的头骨朝向。
+        var target = Quaternion.Euler(-pitch, yaw, 0) * headInitRot;
+        headDriver.localRotation = Quaternion.Slerp(headDriver.localRotation, target, Time.deltaTime * headSmoothness);
         var baseRot = headBone.localRotation;
         var delta = headDriver.localRotation * Quaternion.Inverse(headInitRot);
         headBone.localRotation = Quaternion.Slerp(baseRot, delta * baseRot, headBlend);

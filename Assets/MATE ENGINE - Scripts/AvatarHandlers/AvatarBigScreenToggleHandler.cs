@@ -19,46 +19,42 @@ public class AvatarBigScreenToggleHandler : MonoBehaviour
     private AvatarBigScreenHandler bigScreenHandler;
     private Dictionary<Behaviour, bool> wasEnabledBefore = new Dictionary<Behaviour, bool>();
 
-    void Awake()
+    private bool applied;
+
+    void Start()
     {
         bigScreenHandler = GetComponent<AvatarBigScreenHandler>();
     }
 
     void Update()
     {
-        if (!bigScreenHandler) return;
-
-        bool isBigScreenActive = false;
-        var field = typeof(AvatarBigScreenHandler).GetField("isBigScreenActive", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        if (field != null)
-            isBigScreenActive = (bool)field.GetValue(bigScreenHandler);
-
-        var behaviours = GetComponents<Behaviour>();
-        foreach (var b in behaviours)
+        bool active = bigScreenHandler && bigScreenHandler.IsBigScreenActive;
+        if (active == applied) return;
+        if (!active)
         {
-            if (b == this || b == bigScreenHandler) continue;
-
-            bool shouldDisable = settings.Exists(s => s.componentTypeName == b.GetType().FullName && s.disableInBigScreen);
-
-            if (isBigScreenActive && shouldDisable)
-            {
-                if (!wasEnabledBefore.ContainsKey(b))
-                {
-                    wasEnabledBefore[b] = b.enabled;
-                    b.enabled = false;
-                }
-            }
-            else if (!isBigScreenActive)
-            {
-                if (wasEnabledBefore.ContainsKey(b))
-                {
-                    b.enabled = wasEnabledBefore[b];
-                }
-            }
+            RestoreComponents();
+            return;
         }
 
-        if (!isBigScreenActive)
-            wasEnabledBefore.Clear();
+        applied = true;
+        foreach (var component in GetComponents<Behaviour>())
+        {
+            if (!component || component == this || component == bigScreenHandler) continue;
+            var typeName = component.GetType().FullName;
+            if (settings == null || !settings.Exists(s => s != null && s.disableInBigScreen && s.componentTypeName == typeName)) continue;
+            wasEnabledBefore[component] = component.enabled;
+            component.enabled = false;
+        }
+    }
+
+    void OnDisable() => RestoreComponents();
+
+    private void RestoreComponents()
+    {
+        applied = false;
+        foreach (var pair in wasEnabledBefore)
+            if (pair.Key) pair.Key.enabled = pair.Value;
+        wasEnabledBefore.Clear();
     }
 }
 
@@ -74,9 +70,9 @@ public class AvatarBigScreenToggleHandlerEditor : Editor
         var already = new HashSet<string>();
         foreach (var b in behaviours)
         {
-            if (b == tgt || b == tgt.GetComponent<AvatarBigScreenHandler>()) continue;
+            if (!b || b == tgt || b == tgt.GetComponent<AvatarBigScreenHandler>()) continue;
             already.Add(b.GetType().FullName);
-            var entry = tgt.settings.Find(e => e.componentTypeName == b.GetType().FullName);
+            var entry = tgt.settings.Find(e => e != null && e.componentTypeName == b.GetType().FullName);
             if (entry == null)
             {
                 entry = new BigScreenToggleSetting() { componentTypeName = b.GetType().FullName, disableInBigScreen = false };
@@ -88,7 +84,7 @@ public class AvatarBigScreenToggleHandlerEditor : Editor
             EditorGUILayout.EndHorizontal();
         }
 
-        tgt.settings.RemoveAll(e => !already.Contains(e.componentTypeName));
+        tgt.settings.RemoveAll(e => e == null || !already.Contains(e.componentTypeName));
 
         if (GUI.changed)
             EditorUtility.SetDirty(tgt);

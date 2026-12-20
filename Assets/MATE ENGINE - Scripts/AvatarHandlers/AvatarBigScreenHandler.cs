@@ -32,6 +32,7 @@ public class AvatarBigScreenHandler : MonoBehaviour
 
     private IntPtr unityHWND = IntPtr.Zero;
     private bool isBigScreenActive = false;
+    public bool IsBigScreenActive => isBigScreenActive;
     private Vector3 originalCamPos;
     private Quaternion originalCamRot;
     private float originalFOV;

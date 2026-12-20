@@ -22,6 +22,7 @@ public class AvatarBubbleHandler : MonoBehaviour
 
     private Animator animator;
     private Transform bone;
+    private HumanBodyBones cachedAttachBone;
     private Transform originalParent;
     private Vector3 originalScale = Vector3.one;
     private float currentLerp = 0f;
@@ -73,8 +74,12 @@ public class AvatarBubbleHandler : MonoBehaviour
     void Update()
     {
         if (!Application.isPlaying || animator == null || attachTarget == null) return;
-        if (bone == null)
-            bone = animator.GetBoneTransform(attachBone);
+        if (!bone || cachedAttachBone != attachBone)
+        {
+            cachedAttachBone = attachBone;
+            bone = animator.isHuman && attachBone >= 0 && attachBone < HumanBodyBones.LastBone
+                ? animator.GetBoneTransform(attachBone) : null;
+        }
         if (IsDragging() && Input.GetKeyDown(activationKey))
         {
             bool isWindowSit = animator.GetBool("isWindowSit");

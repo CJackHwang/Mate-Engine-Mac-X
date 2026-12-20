@@ -246,6 +246,7 @@ public class AvatarWindowHandler : MonoBehaviour
 #else
         if (animator == null || controller == null) return;
 #endif
+        if (!animator.isInitialized || !animator.runtimeAnimatorController) return;
         if (!SaveLoadHandler.Instance.data.enableWindowSitting) { ClearSnapAndHide(); return; }
         if (IsSitBlocked()) { if (snappedHWND != IntPtr.Zero) ClearSnapAndHide(); return; }
 
