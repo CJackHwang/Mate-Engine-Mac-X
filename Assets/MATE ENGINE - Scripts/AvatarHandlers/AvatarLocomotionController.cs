@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
+[DisallowMultipleComponent]
 public sealed class AvatarLocomotionController : MonoBehaviour
 {
     [Header("Enable")]
@@ -48,7 +49,7 @@ public sealed class AvatarLocomotionController : MonoBehaviour
     [Min(0f)] public float EdgeThresholdUnityPixels = 12f;
 
     [Header("Visual Debug (Game + Gizmos)")]
-    public bool DrawBlockingDebug = true;
+    public bool DrawBlockingDebug = false;
     [Range(0f, 1f)] public float DebugOverlayAlpha = 0.55f;
 
     const uint SWP_NOSIZE = 0x0001;
@@ -115,6 +116,16 @@ public sealed class AvatarLocomotionController : MonoBehaviour
     IntPtr _hwnd = IntPtr.Zero;
 
     bool _walking;
+    bool _happiWalk;
+    float _fraction;
+    float _walkStart;
+    float _spinUntil;
+    int _spinDirection;
+    Transform _hips;
+    Vector3 _originalPosition, _appliedPosition;
+    Quaternion _originalRotation, _appliedRotation;
+    bool _poseApplied;
+    const float SpinDuration = 0.55f;
     int _dir;
     float _remainingPixels;
     float _nextDecisionTime;
@@ -134,6 +145,13 @@ public sealed class AvatarLocomotionController : MonoBehaviour
     void OnEnable()
     {
         Application.runInBackground = true;
+        var data = SaveLoadHandler.Instance?.data;
+        if (data != null)
+        {
+            EnableLocomotion = data.enableLocomotion;
+            SetHappiWalk(data.happiWalk);
+        }
+        if (!EnableLocomotion) return;
         ResolveAnimatorSmart(true);
         CacheWindowHandle();
         ResolveBoundsRenderersSmart(true);
@@ -141,8 +159,59 @@ public sealed class AvatarLocomotionController : MonoBehaviour
         _wasBaseIdle = true;
     }
 
+    public void SetHappiWalk(bool enabled)
+    {
+        _happiWalk = enabled;
+        if (!enabled)
+        {
+            RestorePose();
+            _spinUntil = 0;
+        }
+    }
+
+    void OnDisable()
+    {
+        RestorePose();
+        StopWalking();
+    }
+
+    // 只叠加一帧，动画系统下一次采样前移除，避免累积偏移。
+    void RestorePose()
+    {
+        if (!_poseApplied || !_hips) return;
+        if (_hips.localPosition == _appliedPosition) _hips.localPosition = _originalPosition;
+        if (_hips.localRotation == _appliedRotation) _hips.localRotation = _originalRotation;
+        _poseApplied = false;
+    }
+
+    void LateUpdate()
+    {
+        float now = Time.unscaledTime;
+        if (!_happiWalk || (!_walking && now >= _spinUntil)) return;
+        if (!Animator || !Animator.isInitialized || !Animator.isHuman || !IsBaseIdle()) return;
+        if (!_hips) _hips = Animator.GetBoneTransform(HumanBodyBones.Hips);
+        if (!_hips) return;
+
+        _originalPosition = _hips.localPosition;
+        _originalRotation = _hips.localRotation;
+        if (_walking)
+        {
+            float phase = (now - _walkStart) * 3f * Mathf.PI;
+            _hips.position += Vector3.up * (0.035f * Animator.humanScale * Mathf.Abs(Mathf.Sin(phase)));
+        }
+        else
+        {
+            float turn = Mathf.SmoothStep(0, 1, 1 - (_spinUntil - now) / SpinDuration);
+            _hips.rotation = Quaternion.AngleAxis(360f * turn * _spinDirection, Vector3.up) * _hips.rotation;
+        }
+        _appliedPosition = _hips.localPosition;
+        _appliedRotation = _hips.localRotation;
+        _poseApplied = true;
+    }
+
     void Update()
     {
+        RestorePose();
         if (!EnableLocomotion)
         {
             StopWalking();
@@ -152,7 +221,11 @@ public sealed class AvatarLocomotionController : MonoBehaviour
         ResolveAnimatorSmart(false);
         ResolveBoundsRenderersSmart(false);
 
-        if (Animator == null) return;
+        if (!Animator || !Animator.isActiveAndEnabled || !Animator.isInitialized)
+        {
+            StopWalking();
+            return;
+        }
 
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         if (_hwnd == IntPtr.Zero) CacheWindowHandle();
@@ -163,12 +236,12 @@ public sealed class AvatarLocomotionController : MonoBehaviour
         {
             if (!IsOurWindowFocused())
             {
-                if (_walking) StopWalking();
+                StopWalking();
                 return;
             }
         }
 
-        if (DebugTriggerWalkNow)
+        if (DebugTriggerWalkNow && IsBaseIdle())
         {
             DebugTriggerWalkNow = false;
             ForceStartWalk();
@@ -179,7 +252,7 @@ public sealed class AvatarLocomotionController : MonoBehaviour
         bool baseIdle = IsBaseIdle();
         if (!baseIdle)
         {
-            if (_walking) StopWalking();
+            StopWalking();
             if (_wasBaseIdle)
             {
                 _pauseUntil = t + UnityEngine.Random.Range(0.08f, 0.22f);
@@ -196,7 +269,7 @@ public sealed class AvatarLocomotionController : MonoBehaviour
             _wasBaseIdle = true;
         }
 
-        if (t < _pauseUntil)
+        if (t < _pauseUntil || t < _spinUntil)
             return;
 
         if (!_walking)
@@ -281,6 +354,8 @@ public sealed class AvatarLocomotionController : MonoBehaviour
 
     public void SetAnimator(Animator a)
     {
+        RestorePose();
+        StopWalking();
         Animator = a;
         RefreshLayerIndex();
     }
@@ -361,13 +436,15 @@ public sealed class AvatarLocomotionController : MonoBehaviour
 
     void RefreshLayerIndex()
     {
-        if (Animator == null) return;
+        _hips = null;
+        if (!Animator || !Animator.runtimeAnimatorController) return;
         int idx = Animator.GetLayerIndex(BaseLayerName);
         _baseLayerIndex = idx >= 0 ? idx : 0;
     }
 
     bool IsBaseIdle()
     {
+        if (Animator.GetBool("isWindowSit") || Animator.GetBool("isTaskbarSit")) return false;
         AnimatorStateInfo s = Animator.GetCurrentAnimatorStateInfo(_baseLayerIndex);
         return s.IsName(BaseIdleStateName);
     }
@@ -407,7 +484,9 @@ public sealed class AvatarLocomotionController : MonoBehaviour
             chosenDir = UnityEngine.Random.value < 0.5f ? -1 : 1;
 
         _dir = chosenDir;
-        _remainingPixels = UnityEngine.Random.Range(min, max);
+        _remainingPixels = Mathf.Ceil(UnityEngine.Random.Range(min, max));
+        _fraction = 0;
+        _walkStart = Time.unscaledTime;
         _walking = true;
 
         Animator.SetBool(WalkLeftParam, _dir < 0);
@@ -435,6 +514,14 @@ public sealed class AvatarLocomotionController : MonoBehaviour
         if (leftDist <= bi.edgeThresholdGlobal) return 1;
 
         return 0;
+    }
+
+    static int WholePixels(float distance, ref float fraction)
+    {
+        float total = distance + fraction;
+        int pixels = Mathf.FloorToInt(total);
+        fraction = total - pixels;
+        return pixels;
     }
 
     void StepWalk()
@@ -476,7 +563,7 @@ public sealed class AvatarLocomotionController : MonoBehaviour
             maxX = maxWinX;
         }
 
-        float speedPxPerSecond = Mathf.Max(0f, WindowSpeed) * 100f;
+        float speedPxPerSecond = Mathf.Max(0f, WindowSpeed) * (_happiWalk ? 120f : 100f);
         if (speedPxPerSecond <= 0.01f)
         {
             EndWalk();
@@ -484,9 +571,10 @@ public sealed class AvatarLocomotionController : MonoBehaviour
         }
 
         float step = speedPxPerSecond * Time.unscaledDeltaTime;
-        float move = Mathf.Min(step, _remainingPixels);
+        int move = Mathf.Min(WholePixels(step, ref _fraction), (int)_remainingPixels);
+        if (move == 0) return;
 
-        int targetX = r.Left + Mathf.RoundToInt(move * _dir);
+        int targetX = r.Left + move * _dir;
         int clampedX = Mathf.Clamp(targetX, minX, maxX);
 
         int actualMoved = Mathf.Abs(clampedX - r.Left);
@@ -513,14 +601,18 @@ public sealed class AvatarLocomotionController : MonoBehaviour
 
     void EndWalk()
     {
+        _spinDirection = _dir;
         StopWalking();
+        if (_happiWalk && WindowSpeed > 0) _spinUntil = Time.unscaledTime + SpinDuration;
         _pauseUntil = Time.unscaledTime + UnityEngine.Random.Range(0.4f, 1.2f);
         ScheduleNextDecision(false);
     }
 
     void StopWalking()
     {
-        if (Animator != null)
+        _spinUntil = 0;
+        if (!_walking) return;
+        if (Animator && Animator.isInitialized)
         {
             Animator.SetBool(WalkLeftParam, false);
             Animator.SetBool(WalkRightParam, false);

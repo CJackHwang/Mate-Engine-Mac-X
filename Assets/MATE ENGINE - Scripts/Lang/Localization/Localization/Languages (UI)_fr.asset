@@ -1705,6 +1705,14 @@ MonoBehaviour:
     m_Localized: "D\u00e9coupage du texte"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "Marcher sur le bureau"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "Pas sautillés et pirouette"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

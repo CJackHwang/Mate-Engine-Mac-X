@@ -1670,6 +1670,14 @@ MonoBehaviour:
     m_Localized: "Textaufteilung"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "Auf dem Desktop laufen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "Hüpfen und drehen"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

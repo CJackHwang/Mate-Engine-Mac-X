@@ -2201,6 +2201,14 @@ MonoBehaviour:
     m_Localized: "\u0420\u0430\u0437\u0431\u0438\u0435\u043d\u0438\u0435 \u0442\u0435\u043a\u0441\u0442\u0430"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "Ходьба по рабочему столу"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "Подскоки и поворот"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

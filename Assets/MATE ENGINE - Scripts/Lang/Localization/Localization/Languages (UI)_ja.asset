@@ -1505,6 +1505,14 @@ MonoBehaviour:
     m_Localized: "\u5206\u5272\u65b9\u6cd5"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "デスクトップを歩く"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "弾む歩きと回転"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

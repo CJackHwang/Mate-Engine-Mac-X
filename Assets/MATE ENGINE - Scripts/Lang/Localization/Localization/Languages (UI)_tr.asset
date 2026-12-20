@@ -1664,6 +1664,14 @@ MonoBehaviour:
     m_Localized: "Metin b\u00f6lme"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "Masaüstünde yürü"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "Sekerek yürü ve dön"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

@@ -1634,6 +1634,14 @@ MonoBehaviour:
     m_Localized: "Podzia\u0142 tekstu"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "Spacer po pulpicie"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "Podskoki i obrót"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

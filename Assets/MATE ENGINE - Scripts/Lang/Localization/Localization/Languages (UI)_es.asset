@@ -1613,6 +1613,14 @@ MonoBehaviour:
     m_Localized: "Divisi\u00f3n del texto"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Localized: "Caminar por el escritorio"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Localized: "Saltar y girar"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

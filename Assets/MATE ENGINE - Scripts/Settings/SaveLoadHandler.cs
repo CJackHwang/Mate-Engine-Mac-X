@@ -282,6 +282,7 @@ public class SaveLoadHandler : MonoBehaviour
         public bool enableRandomAvatar = false;
 
         public bool enableLocomotion = false;
+        public bool happiWalk;
 
 
         //ALARM
@@ -403,9 +404,16 @@ public class SaveLoadHandler : MonoBehaviour
                 handler.windowSitEdge = data.windowSitEdge;
             }
 
-            foreach (var loco in Resources.FindObjectsOfTypeAll<AvatarLocomotionController>())
-                loco.EnableLocomotion = data.enableLocomotion;
+        }
+        Instance.ApplyWalking();
+    }
 
+    public void ApplyWalking()
+    {
+        foreach (var loco in FindObjectsByType<AvatarLocomotionController>(FindObjectsInactive.Include))
+        {
+            loco.EnableLocomotion = data.enableLocomotion;
+            loco.SetHappiWalk(data.happiWalk);
         }
     }
 }

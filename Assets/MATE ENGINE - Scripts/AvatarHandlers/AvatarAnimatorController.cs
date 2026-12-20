@@ -50,6 +50,15 @@ public class AvatarAnimatorController : MonoBehaviour
     private static readonly int isFemaleParam = Animator.StringToHash("isFemale");
 
 
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+    void Start()
+    {
+        if (!animator || TryGetComponent<AvatarLocomotionController>(out _)) return;
+        var walk = gameObject.AddComponent<AvatarLocomotionController>();
+        walk.SetAnimator(animator);
+    }
+#endif
+
     void OnEnable()
     {
         animator ??= GetComponent<Animator>();

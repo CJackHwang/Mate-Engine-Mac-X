@@ -1229,6 +1229,14 @@ MonoBehaviour:
     m_Key: SPEECH_SPLIT
     m_Metadata:
       m_Items: []
+  - m_Id: -10000062
+    m_Key: DESKTOP_WALK
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000063
+    m_Key: HAPPI_WALK
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

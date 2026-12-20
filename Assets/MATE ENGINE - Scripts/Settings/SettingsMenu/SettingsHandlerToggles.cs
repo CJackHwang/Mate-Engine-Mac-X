@@ -26,6 +26,7 @@ public class SettingsHandlerToggles : MonoBehaviour
     public Toggle enableFeedSystemToggle;
     public Toggle enableRandomAvatarToggle;
     public Toggle enableLocomotionToggle;
+    private Toggle happiWalkToggle;
 
     [Header("External Objects")]
     public GameObject bloomObject;
@@ -62,6 +63,20 @@ public class SettingsHandlerToggles : MonoBehaviour
         enableMinecraftMessagesToggle?.onValueChanged.AddListener(OnEnableMinecraftMessagesChanged);
         enableFeedSystemToggle?.onValueChanged.AddListener(OnEnableFeedSystemChanged);
         enableRandomAvatarToggle?.onValueChanged.AddListener(OnEnableRandomAvatarChanged);
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+        if (enableWindowSittingToggle)
+        {
+            if (!enableLocomotionToggle)
+                enableLocomotionToggle = CloneRow(enableWindowSittingToggle, "DESKTOP_WALK", "桌面行走");
+            happiWalkToggle = CloneRow(enableLocomotionToggle, "HAPPI_WALK", "轻快行走与转身");
+            happiWalkToggle.onValueChanged.AddListener(value =>
+            {
+                SaveLoadHandler.Instance.data.happiWalk = value;
+                SaveLoadHandler.Instance.ApplyWalking();
+                Save();
+            });
+        }
+#endif
         enableLocomotionToggle?.onValueChanged.AddListener(OnEnableLocomotionChanged);
         LoadSettings();
         ApplySettings();
@@ -116,59 +131,34 @@ public class SettingsHandlerToggles : MonoBehaviour
 
     #endregion
 
-    // The dance "follow music" row is cloned at runtime from the existing
-    // "EnableDanceTransitions" toggle row — same approach as EnsureCliffOffsetSlider
-    // in SettingsHandlerSliders — to avoid hand-editing the fragile scene YAML.
     private void EnsureFollowMusicToggle()
     {
-        if (followMusicToggle != null || enableDanceSwitchToggle == null) return;
-        Transform row = enableDanceSwitchToggle.transform;
-        if (row == null || row.parent == null) return;
+        if (followMusicToggle || !enableDanceSwitchToggle) return;
+        followMusicToggle = CloneRow(enableDanceSwitchToggle, "FOLLOW_MUSIC", "跟随音乐自动跳舞");
+        followMusicToggle.name = "FollowMusic";
+        var tip = followMusicToggle.GetComponent<UiTooltip>();
+        if (!tip) return;
+        tip.locKey = "TIP_FOLLOW_MUSIC";
+        tip.tooltipText = "开启时跟随系统音乐跳舞，关闭时直接跳舞。";
+    }
 
-        GameObject clone = Instantiate(row.gameObject, row.parent);
-        clone.transform.SetSiblingIndex(row.GetSiblingIndex() + 1);
-        clone.name = "FollowMusic";
-
-        Toggle t = clone.GetComponent<Toggle>();
-        if (t != null)
-        {
-            t.onValueChanged.RemoveAllListeners(); // drop the cloned handlers
-            followMusicToggle = t;
-        }
-
-        const string labelKey = "FOLLOW_MUSIC";
-        foreach (var tmp in clone.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true))
-        {
-            // Disable the copied LocalizeStringEvent (still bound to the source row's
-            // key) and bind our own key instead so the label re-localizes on language
-            // changes via LocTextBinder.
-            var lse = tmp.GetComponent<LocalizeStringEvent>();
-            if (lse != null) lse.enabled = false;
-            var binder = tmp.GetComponent<LocTextBinder>();
-            if (binder == null) binder = tmp.gameObject.AddComponent<LocTextBinder>();
-            binder.key = labelKey;
-            binder.fallback = "跟随音乐自动跳舞";
-            binder.Apply();
-            break;
-        }
-        foreach (var txt in clone.GetComponentsInChildren<UnityEngine.UI.Text>(true))
-        {
-            var lse = txt.GetComponent<LocalizeStringEvent>();
-            if (lse != null) lse.enabled = false;
-            var binder = txt.GetComponent<LocTextBinder>();
-            if (binder == null) binder = txt.gameObject.AddComponent<LocTextBinder>();
-            binder.key = labelKey;
-            binder.fallback = "跟随音乐自动跳舞";
-            binder.Apply();
-            break;
-        }
-
-        var tooltip = clone.GetComponent<UiTooltip>();
-        if (tooltip != null)
-        {
-            tooltip.locKey = "TIP_FOLLOW_MUSIC";
-            tooltip.tooltipText = "开启时，角色随系统播放器播放的音乐自动跳舞；关闭时，打开“跳舞”开关即直接跳舞。";
-        }
+    private static Toggle CloneRow(Toggle source, string key, string fallback)
+    {
+        var row = Instantiate(source, source.transform.parent);
+        row.name = key;
+        row.transform.SetSiblingIndex(source.transform.GetSiblingIndex() + 1);
+        row.onValueChanged = new Toggle.ToggleEvent();
+        var tip = row.GetComponent<UiTooltip>();
+        if (tip && key != "FOLLOW_MUSIC") tip.enabled = false;
+        var label = row.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) as Component
+            ?? row.GetComponentInChildren<Text>(true);
+        if (!label) return row;
+        if (label.TryGetComponent<LocalizeStringEvent>(out var localization)) localization.enabled = false;
+        var binder = label.GetComponent<LocTextBinder>() ?? label.gameObject.AddComponent<LocTextBinder>();
+        binder.key = key;
+        binder.fallback = fallback;
+        binder.Apply();
+        return row;
     }
 
     public void LoadSettings()
@@ -194,6 +184,7 @@ public class SettingsHandlerToggles : MonoBehaviour
         enableFeedSystemToggle?.SetIsOnWithoutNotify(SaveLoadHandler.Instance.data.enableFeedSystem);
         enableRandomAvatarToggle?.SetIsOnWithoutNotify(SaveLoadHandler.Instance.data.enableRandomAvatar);
         enableLocomotionToggle?.SetIsOnWithoutNotify(data.enableLocomotion);
+        happiWalkToggle?.SetIsOnWithoutNotify(data.happiWalk);
         ApplySettings();
     }
 
@@ -252,8 +243,8 @@ public class SettingsHandlerToggles : MonoBehaviour
         foreach (var amm in Resources.FindObjectsOfTypeAll<AvatarMinecraftMessages>())
             amm.enableMinecraftMessages = data.enableMinecraftMessages;
 
-        foreach (var loco in Resources.FindObjectsOfTypeAll<AvatarLocomotionController>())
-            loco.EnableLocomotion = data.enableLocomotion;
+        SaveLoadHandler.Instance.ApplyWalking();
+        if (happiWalkToggle) happiWalkToggle.interactable = data.enableLocomotion;
 
     }
 
@@ -280,6 +271,8 @@ public class SettingsHandlerToggles : MonoBehaviour
         enableRandomAvatarToggle?.SetIsOnWithoutNotify(false);
         enableLocomotionToggle?.SetIsOnWithoutNotify(false);
         SaveLoadHandler.Instance.data.enableLocomotion = false;
+        happiWalkToggle?.SetIsOnWithoutNotify(false);
+        SaveLoadHandler.Instance.data.happiWalk = false;
 
 
         var data = SaveLoadHandler.Instance.data;
