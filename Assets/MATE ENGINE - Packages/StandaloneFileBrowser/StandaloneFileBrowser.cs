@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace SFB {
     public struct ExtensionFilter {
@@ -15,7 +17,7 @@ namespace SFB {
         private static IStandaloneFileBrowser _platformWrapper = null;
 
         static StandaloneFileBrowser() {
-#if UNITY_STANDALONE_OSX
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
             _platformWrapper = new StandaloneFileBrowserMac();
 #elif UNITY_STANDALONE_WIN
             _platformWrapper = new StandaloneFileBrowserWindows();
@@ -24,6 +26,25 @@ namespace SFB {
 #elif UNITY_EDITOR
             _platformWrapper = new StandaloneFileBrowserEditor();
 #endif
+        }
+
+        private static int fileDialogOpen;
+
+        // 四个导入入口共用同一对话框。取消或已有对话框时返回空路径。
+        public static async Task<string> OpenSingleFileAsync(string title, string directory, ExtensionFilter[] extensions) {
+            if (Interlocked.Exchange(ref fileDialogOpen, 1) != 0) return null;
+            try {
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+                // 等待 osascript 时释放主线程，完成后回到 Unity 同步上下文。
+                var paths = await Task.Run(() => OpenFilePanel(title, directory, extensions, false));
+#else
+                var paths = await Task.FromResult(OpenFilePanel(title, directory, extensions, false));
+#endif
+                return paths != null && paths.Length > 0 ? paths[0] : null;
+            }
+            finally {
+                Interlocked.Exchange(ref fileDialogOpen, 0);
+            }
         }
 
         /// <summary>

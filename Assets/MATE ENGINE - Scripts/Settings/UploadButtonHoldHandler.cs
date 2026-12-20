@@ -62,17 +62,18 @@ public class UploadButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
         UpdateButtonLabel();
     }
 
-    public void OnPointerDown(PointerEventData eventData)
+    public async void OnPointerDown(PointerEventData eventData)
     {
+        if (entry == null) return;
         if (IsThumbnailMissing() || IsThumbnailTooBig())
         {
-            string[] paths = StandaloneFileBrowser.OpenFilePanel("Select PNG Thumbnail (Max 700KB)", "", new[] {
+            var selected = entry;
+            var source = await StandaloneFileBrowser.OpenSingleFileAsync("Select PNG Thumbnail (Max 700KB)", "", new[] {
                 new ExtensionFilter("Image", "png")
-            }, false);
+            });
+            if (!this || !isActiveAndEnabled || entry != selected || !File.Exists(source)) return;
 
-            if (paths.Length == 0 || !File.Exists(paths[0])) return;
-
-            FileInfo fi = new FileInfo(paths[0]);
+            FileInfo fi = new FileInfo(source);
             if (fi.Length > 700 * 1024)
             {
                 if (errorText != null)
@@ -86,9 +87,8 @@ public class UploadButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
             if (!Directory.Exists(thumbnailsFolder))
                 Directory.CreateDirectory(thumbnailsFolder);
 
-            string safeName = Path.GetFileNameWithoutExtension(entry.filePath) + "_thumb.png";
-            string destinationPath = Path.Combine(thumbnailsFolder, safeName);
-            File.Copy(paths[0], destinationPath, true);
+            string destinationPath = AvatarLibraryMenu.ThumbnailPath(thumbnailsFolder, entry.filePath);
+            File.Copy(source, destinationPath, true);
             entry.thumbnailPath = destinationPath;
 
             string avatarsJsonPath = Path.Combine(Application.persistentDataPath, "avatars.json");

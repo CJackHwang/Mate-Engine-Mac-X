@@ -60,7 +60,7 @@ public class ModUploadHoldHandler : MonoBehaviour, IPointerDownHandler, IPointer
         UpdateLabel();
     }
 
-    public void OnPointerDown(PointerEventData e)
+    public async void OnPointerDown(PointerEventData e)
     {
         if (!CanUpload())
         {
@@ -70,7 +70,11 @@ public class ModUploadHoldHandler : MonoBehaviour, IPointerDownHandler, IPointer
 
         if (IsThumbnailMissingOrTooBig())
         {
-            if (PickThumbnail(out string savedPath))
+            var modPath = modBtn.filePath;
+            var source = await StandaloneFileBrowser.OpenSingleFileAsync(
+                "Select Thumbnail (PNG/JPG, Max 2MB)", "", new[] { new ExtensionFilter("Image", "png", "jpg", "jpeg") });
+            if (!this || !isActiveAndEnabled || !modBtn || modBtn.filePath != modPath) return;
+            if (SaveThumbnail(source, out string savedPath))
             {
                 modBtn.thumbnailPath = savedPath;
                 TryLoadPreviewFromPath(savedPath);
@@ -176,19 +180,9 @@ public class ModUploadHoldHandler : MonoBehaviour, IPointerDownHandler, IPointer
         return !(ext == ".png" || ext == ".jpg" || ext == ".jpeg");
     }
 
-    bool PickThumbnail(out string savedPath)
+    bool SaveThumbnail(string src, out string savedPath)
     {
         savedPath = null;
-
-        var paths = StandaloneFileBrowser.OpenFilePanel(
-            "Select Thumbnail (PNG/JPG, Max 2MB)",
-            "",
-            new[] { new ExtensionFilter("Image", "png", "jpg", "jpeg") },
-            false
-        );
-        if (paths == null || paths.Length == 0) return false;
-
-        string src = paths[0];
         if (!File.Exists(src)) return false;
 
         var fi = new FileInfo(src);

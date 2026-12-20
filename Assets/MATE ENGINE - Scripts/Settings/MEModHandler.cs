@@ -65,13 +65,12 @@ public class MEModHandler : MonoBehaviour
         if (dance != null) dance.RescanMods();
     }
 
-    void OpenFileDialogAndLoadMod()
+    async void OpenFileDialogAndLoadMod()
     {
         var ext = new[] { new ExtensionFilter("MateEngine Files", "me", "unity3d") };
-        var paths = StandaloneFileBrowser.OpenFilePanel("Select Mod or Dance Asset", ".", ext, false);
-        if (paths.Length == 0 || string.IsNullOrEmpty(paths[0])) return;
+        var src = await StandaloneFileBrowser.OpenSingleFileAsync("Select Mod or Dance Asset", ".", ext);
+        if (!this || !isActiveAndEnabled || string.IsNullOrEmpty(src)) return;
 
-        var src = paths[0];
         var dest = Path.Combine(modFolderPath, Path.GetFileName(src));
         try { File.Copy(src, dest, true); } catch { }
 

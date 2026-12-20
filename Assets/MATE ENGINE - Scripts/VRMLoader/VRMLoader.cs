@@ -172,22 +172,18 @@ public class VRMLoader : MonoBehaviour
     {
         if (isLoading) return;
         isLoading = true;
-        string[] paths;
+        string path;
         try
         {
             var extensions = new[] { new ExtensionFilter("Model Files", "vrm", "me", "prefab") };
-#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-            paths = await Task.Run(() => StandaloneFileBrowser.OpenFilePanel("Select Model File", "", extensions, false));
-#else
-            paths = StandaloneFileBrowser.OpenFilePanel("Select Model File", "", extensions, false);
-#endif
+            path = await StandaloneFileBrowser.OpenSingleFileAsync("Select Model File", "", extensions);
         }
         finally
         {
             isLoading = false;
         }
-        if (this && paths.Length > 0 && !string.IsNullOrEmpty(paths[0]))
-            LoadVRM(paths[0]);
+        if (this && isActiveAndEnabled && !string.IsNullOrEmpty(path))
+            LoadVRM(path);
     }
 
     public async void LoadVRM(string path)
@@ -491,6 +487,15 @@ public class VRMLoader : MonoBehaviour
             stats.RefreshNow();
     }
 
+    private static int TriangleCount(Mesh mesh)
+    {
+        int total = 0;
+        for (int i = 0; i < mesh.subMeshCount; i++)
+            if (mesh.GetTopology(i) == MeshTopology.Triangles)
+                total += (int)(mesh.GetIndexCount(i) / 3);
+        return total;
+    }
+
     public int GetTotalPolygons(GameObject model)
     {
         int total = 0;
@@ -498,13 +503,13 @@ public class VRMLoader : MonoBehaviour
         {
             var mesh = meshFilter.sharedMesh;
             if (mesh != null)
-                total += mesh.triangles.Length / 3;
+                total += TriangleCount(mesh);
         }
         foreach (var skinned in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
             var mesh = skinned.sharedMesh;
             if (mesh != null)
-                total += mesh.triangles.Length / 3;
+                total += TriangleCount(mesh);
         }
         return total;
     }
