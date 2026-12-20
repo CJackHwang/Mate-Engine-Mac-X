@@ -107,6 +107,7 @@ namespace CustomDancePlayer
             public AnimationClip clip;
             public AudioClip audio;
             public AssetBundle bundle;
+            public bool builtIn;
             public bool fromME;
             public string extractedDir;
             public string author;
@@ -438,6 +439,40 @@ namespace CustomDancePlayer
             }
 
             entries.Sort((a, b) => string.Compare(a.id, b.id, StringComparison.OrdinalIgnoreCase));
+            // 将内置动作追加到模组之后，避免改变原有队列索引。
+            AddBuiltInDances();
+        }
+
+        void AddBuiltInDances()
+        {
+            var loader = FindAnyObjectByType<VRMLoader>();
+            var controller = loader && loader.animatorController ? loader.animatorController : defaultController;
+            if (!controller) return;
+
+            var clips = controller.animationClips;
+            for (int i = 1; i <= 17; i++)
+                AddBuiltInClip(clips, i == 1 ? "PET_DANCING" : $"PET_DANCING_{i}", $"Dance {i:00}");
+            for (int i = 1; i <= 4; i++)
+                AddBuiltInClip(clips, $"HUS_DANCE_{i:00}", $"Husbando Dance {i:00}");
+            clips = Resources.LoadAll<AnimationClip>("MateEmotes");
+            for (int i = 16; i <= 22; i++)
+                AddBuiltInClip(clips, $"PET_IDLE_{i}", $"Idle {i:00}");
+        }
+
+        void AddBuiltInClip(AnimationClip[] clips, string key, string title)
+        {
+            var clip = clips.FirstOrDefault(c => c && c.name == key);
+            if (!clip || byId.ContainsKey(title)) return;
+            var entry = new DanceEntry
+            {
+                id = title,
+                stableId = "builtin:" + key,
+                author = "Mate Engine",
+                clip = clip,
+                builtIn = true
+            };
+            entries.Add(entry);
+            byId[title] = entry;
         }
 
         void TryAddUnity3D(string path)
@@ -756,6 +791,7 @@ namespace CustomDancePlayer
             // 不同模组可能使用同一内部包名，必须先解除引用并卸载上一包。
             if (loadedEntry != entry) ReleaseDance();
             loadedEntry = entry;
+            if (entry.builtIn) return entry.clip != null;
             if (!entry.bundle)
                 entry.bundle = AssetBundle.LoadFromFile(string.IsNullOrEmpty(entry.bundlePath) ? entry.path : entry.bundlePath);
             if (!entry.bundle) return false;
@@ -806,7 +842,7 @@ namespace CustomDancePlayer
 
         void UnloadEntry(DanceEntry e)
         {
-            if (e == null) return;
+            if (e == null || e.builtIn) return;
             if (e.bundle != null) e.bundle.Unload(true);
             e.bundle = null;
             e.clip = null;
