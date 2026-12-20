@@ -598,7 +598,7 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 71003365492957184
     m_Localized: Determina cuanto tarda la transicion entre animacion A y animacion
-      B. Manten este valor bajo para animacuones mas suaves entre animaciones activas
+      B. Manten este valor bajo para animaciones más suaves entre animaciones activas
     m_Metadata:
       m_Items: []
   - m_Id: 71004038695526400
@@ -1547,6 +1547,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: -10000045
     m_Localized: "3 h"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Cantidad de bailes (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Índice de baile fijo (-1 = auto)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "Chat y voz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "URL del servicio"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "Clave de API"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "Modelo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "Mensajes del historial"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "M\u00e1x. tokens de salida"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "Activar voz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "URL del servicio de voz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "Ruta del audio de referencia"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "Texto de referencia"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "Idioma de referencia"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "Idioma de s\u00edntesis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "Temperatura"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "Divisi\u00f3n del texto"
     m_Metadata:
       m_Items: []
 

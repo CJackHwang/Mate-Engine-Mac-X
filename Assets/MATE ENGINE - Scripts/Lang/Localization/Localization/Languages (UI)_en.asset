@@ -1520,6 +1520,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Dance clip count (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Pinned dance index (-1 = auto)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "Chat & speech"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "Service URL"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API key"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "Model"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "History messages"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "Max output tokens"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "Enable speech"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "Speech service URL"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "Reference audio path"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "Reference text"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "Reference language"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "Speech language"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "Temperature"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "Text splitting"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

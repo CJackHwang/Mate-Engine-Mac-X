@@ -2137,6 +2137,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Количество танцев (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Номер танца (-1 = авто)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "\u0427\u0430\u0442 \u0438 \u043e\u0437\u0432\u0443\u0447\u043a\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "\u0410\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0438\u0441\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "\u041a\u043b\u044e\u0447 API"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "\u041c\u043e\u0434\u0435\u043b\u044c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "\u0421\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0439 \u0432 \u0438\u0441\u0442\u043e\u0440\u0438\u0438"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "\u041c\u0430\u043a\u0441. \u0442\u043e\u043a\u0435\u043d\u043e\u0432 \u043e\u0442\u0432\u0435\u0442\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043e\u0437\u0432\u0443\u0447\u043a\u0443"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "\u0410\u0434\u0440\u0435\u0441 \u0441\u0435\u0440\u0432\u0438\u0441\u0430 \u0440\u0435\u0447\u0438"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\u041f\u0443\u0442\u044c \u043a \u043e\u0431\u0440\u0430\u0437\u0446\u0443 \u0433\u043e\u043b\u043e\u0441\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "\u0422\u0435\u043a\u0441\u0442 \u043e\u0431\u0440\u0430\u0437\u0446\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "\u042f\u0437\u044b\u043a \u043e\u0431\u0440\u0430\u0437\u0446\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "\u042f\u0437\u044b\u043a \u0441\u0438\u043d\u0442\u0435\u0437\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "\u0422\u0435\u043c\u043f\u0435\u0440\u0430\u0442\u0443\u0440\u0430"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "\u0420\u0430\u0437\u0431\u0438\u0435\u043d\u0438\u0435 \u0442\u0435\u043a\u0441\u0442\u0430"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

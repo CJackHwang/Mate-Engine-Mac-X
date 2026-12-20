@@ -1165,15 +1165,78 @@ MonoBehaviour:
     m_Key: TIME_3H
     m_Metadata:
       m_Items: []
-
+  - m_Id: -10000046
+    m_Key: DANCE_CLIP_COUNT
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Key: PINNED_DANCE_INDEX
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Key: AI_CONNECTION
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Key: AI_URL
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Key: AI_KEY
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Key: AI_MODEL
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Key: AI_MESSAGES
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Key: AI_TOKENS
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Key: SPEECH_ENABLE
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Key: SPEECH_URL
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Key: SPEECH_REF
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Key: SPEECH_PROMPT
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Key: SPEECH_REF_LANG
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Key: SPEECH_LANG
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Key: SPEECH_TEMP
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Key: SPEECH_SPLIT
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
-    rid: 5634504711162560726
+    rid: 7319245938938609969
   references:
     version: 2
     RefIds:
-    - rid: 5634504711162560726
+    - rid: 7319245938938609969
       type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
       data:
-        m_CustomEpoch: 1744142464445
+        m_CustomEpoch: 1797707110172

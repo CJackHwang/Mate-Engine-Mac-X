@@ -1704,6 +1704,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "댄스 개수 (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "고정 댄스 번호 (-1 = 자동)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "\ucc44\ud305 \ubc0f \uc74c\uc131 \uc124\uc815"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "\uc11c\ube44\uc2a4 \uc8fc\uc18c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API \ud0a4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "\ubaa8\ub378"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "\ub300\ud654 \uae30\ub85d \uc218"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "\ucd5c\ub300 \ucd9c\ub825 \ud1a0\ud070 \uc218"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "\uc74c\uc131 \uc0ac\uc6a9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "\uc74c\uc131 \uc11c\ube44\uc2a4 \uc8fc\uc18c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\ucc38\uc870 \uc624\ub514\uc624 \uacbd\ub85c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "\ucc38\uc870 \ud14d\uc2a4\ud2b8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "\ucc38\uc870 \uc5b8\uc5b4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "\ud569\uc131 \uc5b8\uc5b4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "\uc0d8\ud50c\ub9c1 \uc628\ub3c4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "\ubd84\ud560 \ubc29\uc2dd"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

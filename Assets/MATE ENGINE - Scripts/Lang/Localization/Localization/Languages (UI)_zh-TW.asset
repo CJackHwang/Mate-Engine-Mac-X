@@ -1457,6 +1457,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "舞蹈片段數量 (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "固定舞蹈編號 (-1 = 自動)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "\u804a\u5929\u8207\u8a9e\u97f3\u8a2d\u5b9a"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "\u670d\u52d9\u7db2\u5740"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API \u91d1\u9470"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "\u6a21\u578b"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "\u6b77\u53f2\u8a0a\u606f\u6578"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "\u6700\u5927\u8f38\u51fa\u8a5e\u5143\u6578"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "\u555f\u7528\u8a9e\u97f3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "\u8a9e\u97f3\u670d\u52d9\u7db2\u5740"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\u53c3\u8003\u97f3\u8a0a\u8def\u5f91"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "\u53c3\u8003\u6587\u5b57"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "\u53c3\u8003\u8a9e\u8a00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "\u5408\u6210\u8a9e\u8a00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "\u53d6\u6a23\u6eab\u5ea6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "\u5207\u5206\u65b9\u5f0f"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

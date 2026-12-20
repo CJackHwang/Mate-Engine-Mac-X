@@ -113,34 +113,31 @@ public class SettingsHandlerSliders : MonoBehaviour
             SaveAll();
         });
 
-        danceClipCountInput?.onEndEdit.AddListener(v =>
-        {
-            if (int.TryParse(v, out int n))
-            {
-                SaveLoadHandler.Instance.data.danceClipCount = Mathf.Clamp(n, 1, 20);
-                danceClipCountInput.SetTextWithoutNotify(SaveLoadHandler.Instance.data.danceClipCount.ToString());
-                SaveAll();
-            }
-        });
-
-        pinnedDanceIndexInput?.onEndEdit.AddListener(v =>
-        {
-            if (int.TryParse(v, out int n))
-            {
-                SaveLoadHandler.Instance.data.pinnedDanceIndex = Mathf.Clamp(n, -1, 19);
-                pinnedDanceIndexInput.SetTextWithoutNotify(SaveLoadHandler.Instance.data.pinnedDanceIndex.ToString());
-                SaveAll();
-            }
-        });
-
-
+        danceClipCountInput?.onEndEdit.AddListener(value => EditDanceNumber(value, true));
+        pinnedDanceIndexInput?.onEndEdit.AddListener(value => EditDanceNumber(value, false));
         LoadSettings();
         ApplySettings();
     }
 
-    // The settings rows are hand-positioned in the scene, so instead of editing
-    // scene YAML (fragile) the cliff-depth slider is cloned at runtime from the
-    // existing seat-height slider row and placed right below it.
+    private void EditDanceNumber(string value, bool editingCount)
+    {
+        var data = SaveLoadHandler.Instance.data;
+        if (int.TryParse(value, out int number))
+        {
+            if (editingCount) data.danceClipCount = number;
+            else data.pinnedDanceIndex = number;
+            data.NormalizeDanceRange();
+            SaveAll();
+        }
+        ShowDanceNumbers(data);
+    }
+
+    private void ShowDanceNumbers(SaveLoadHandler.SettingsData data)
+    {
+        danceClipCountInput?.SetTextWithoutNotify(data.danceClipCount.ToString());
+        pinnedDanceIndexInput?.SetTextWithoutNotify(data.pinnedDanceIndex.ToString());
+    }
+
     private void EnsureCliffOffsetSlider()
     {
         if (windowSitCliffOffsetSlider != null || windowSitYOffsetSlider == null) return;
@@ -149,46 +146,15 @@ public class SettingsHandlerSliders : MonoBehaviour
         GameObject clone = Instantiate(row.gameObject, row.parent);
         clone.transform.SetSiblingIndex(row.GetSiblingIndex() + 1);
         clone.name = "WindowSitCliffDepth";
-        RectTransform rt = clone.GetComponent<RectTransform>();
-        RectTransform srcRT = row as RectTransform;
-        if (rt != null && srcRT != null)
+        var label = clone.transform.Find("Text");
+        if (label)
         {
-            Vector2 pos = srcRT.anchoredPosition;
-            rt.anchoredPosition = new Vector2(pos.x, pos.y - 60f);
-        }
-        foreach (var tmp in clone.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true))
-        {
-            if (tmp.text.Contains("坐下") || tmp.text.Contains("高度") ||
-                tmp.text.IndexOf("SITTING", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                tmp.text.IndexOf("OFFSET", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                // Disable the copied LocalizeStringEvent (still bound to the source
-                // row's key) and bind our own key so the label re-localizes.
-                var lse = tmp.GetComponent<LocalizeStringEvent>();
-                if (lse != null) lse.enabled = false;
-                var binder = tmp.GetComponent<LocTextBinder>();
-                if (binder == null) binder = tmp.gameObject.AddComponent<LocTextBinder>();
-                binder.key = "WINDOW_SIT_CLIFF";
-                binder.fallback = "坐下时的遮挡深度";
-                binder.Apply();
-                break;
-            }
-        }
-        foreach (var txt in clone.GetComponentsInChildren<UnityEngine.UI.Text>(true))
-        {
-            if (txt.text.Contains("坐下") || txt.text.Contains("高度") ||
-                txt.text.IndexOf("SITTING", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                txt.text.IndexOf("OFFSET", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                var lse = txt.GetComponent<LocalizeStringEvent>();
-                if (lse != null) lse.enabled = false;
-                var binder = txt.GetComponent<LocTextBinder>();
-                if (binder == null) binder = txt.gameObject.AddComponent<LocTextBinder>();
-                binder.key = "WINDOW_SIT_CLIFF";
-                binder.fallback = "坐下时的遮挡深度";
-                binder.Apply();
-                break;
-            }
+            var localization = label.GetComponent<LocalizeStringEvent>();
+            if (localization) localization.enabled = false;
+            var binder = label.GetComponent<LocTextBinder>() ?? label.gameObject.AddComponent<LocTextBinder>();
+            binder.key = "WINDOW_SIT_CLIFF";
+            binder.fallback = "坐下时的遮挡深度";
+            binder.Apply();
         }
         Slider s = clone.GetComponentInChildren<Slider>(true);
         if (s != null)
@@ -222,8 +188,7 @@ public class SettingsHandlerSliders : MonoBehaviour
         windowSitCliffOffsetSlider?.SetValueWithoutNotify(data.windowSitCliffOffset);
         danceSwitchTimeSlider?.SetValueWithoutNotify(data.danceSwitchTime);
         danceTransitionTimeSlider?.SetValueWithoutNotify(data.danceTransitionTime);
-        danceClipCountInput?.SetTextWithoutNotify(data.danceClipCount.ToString());
-        pinnedDanceIndexInput?.SetTextWithoutNotify(data.pinnedDanceIndex.ToString());
+        ShowDanceNumbers(data);
     }
     public void ApplySettings()
     {

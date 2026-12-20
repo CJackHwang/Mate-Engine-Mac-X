@@ -1600,6 +1600,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Dans sayısı (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Sabit dans numarası (-1 = otomatik)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "Sohbet ve ses"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "Hizmet adresi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API anahtar\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "Model"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "Ge\u00e7mi\u015f mesaj say\u0131s\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "En fazla \u00e7\u0131kt\u0131 belirteci"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "Sesi etkinle\u015ftir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "Ses hizmeti adresi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\u00d6rnek ses dosyas\u0131 yolu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "\u00d6rnek metin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "\u00d6rnek dil"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "Sentez dili"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "\u00d6rnekleme s\u0131cakl\u0131\u011f\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "Metin b\u00f6lme"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

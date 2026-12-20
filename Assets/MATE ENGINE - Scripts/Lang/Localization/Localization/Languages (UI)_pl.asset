@@ -1570,6 +1570,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Liczba tańców (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Stały numer tańca (-1 = auto)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "Czat i g\u0142os"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "Adres us\u0142ugi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "Klucz API"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "Model"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "Wiadomo\u015bci w historii"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "Maks. token\u00f3w wyj\u015bcia"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "W\u0142\u0105cz g\u0142os"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "Adres us\u0142ugi g\u0142osowej"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\u015acie\u017cka pr\u00f3bki g\u0142osu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "Tekst wzorcowy"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "J\u0119zyk pr\u00f3bki"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "J\u0119zyk syntezy"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "Temperatura"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "Podzia\u0142 tekstu"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

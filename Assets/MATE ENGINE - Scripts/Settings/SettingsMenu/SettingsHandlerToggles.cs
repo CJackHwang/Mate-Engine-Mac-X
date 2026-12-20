@@ -129,16 +129,6 @@ public class SettingsHandlerToggles : MonoBehaviour
         clone.transform.SetSiblingIndex(row.GetSiblingIndex() + 1);
         clone.name = "FollowMusic";
 
-        RectTransform rt = clone.GetComponent<RectTransform>();
-        RectTransform srcRT = row as RectTransform;
-        if (rt != null && srcRT != null)
-        {
-            // Source sits at y=-140; the next row (Dance Volume Threshold) is at
-            // -240 but its label floats up to ~[-222,-197], so -200 is NOT free.
-            // -180 sits between the source and that floating label.
-            rt.anchoredPosition = new Vector2(srcRT.anchoredPosition.x, srcRT.anchoredPosition.y - 40f);
-        }
-
         Toggle t = clone.GetComponent<Toggle>();
         if (t != null)
         {

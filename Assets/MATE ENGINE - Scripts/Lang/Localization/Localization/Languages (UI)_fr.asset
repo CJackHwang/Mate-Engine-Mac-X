@@ -1641,6 +1641,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Nombre de danses (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Indice de danse fixe (-1 = auto)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "Chat et voix"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "URL du service"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "Cl\u00e9 API"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "Mod\u00e8le"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "Messages conserv\u00e9s"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "Jetons de sortie max."
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "Activer la voix"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "URL du service vocal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "Chemin audio de r\u00e9f\u00e9rence"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "Texte de r\u00e9f\u00e9rence"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "Langue de r\u00e9f\u00e9rence"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "Langue de synth\u00e8se"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "Temp\u00e9rature"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "D\u00e9coupage du texte"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

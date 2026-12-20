@@ -183,6 +183,12 @@ public class SaveLoadHandler : MonoBehaviour
         public int danceClipCount = 20;
         // -1 = auto cycle, 0~(danceClipCount-1) = pin to specific dance
         public int pinnedDanceIndex = -1;
+
+        public void NormalizeDanceRange()
+        {
+            danceClipCount = Mathf.Clamp(danceClipCount, 1, 20);
+            pinnedDanceIndex = Mathf.Clamp(pinnedDanceIndex, -1, danceClipCount - 1);
+        }
         public float avatarSize = 1.0f;
         public bool enableDancing = true;
         // true = dance while a system player outputs audio (macOS SCK capture);
@@ -256,16 +262,16 @@ public class SaveLoadHandler : MonoBehaviour
         public int llmMaxTokens = 1024;
 
         // GPT-SoVITS TTS settings
-        public string ttsApiUrl = "http://100.75.53.37:9880/tts";
-        public string ttsRefAudioPath = "/media/zichen/E/workspace/GPT-SoVITS/参考音频/yanami1.mp3";
-        public string ttsPromptText = "物申す必要が生じただけなの。ほら、うちのクラスのツワブキ祭の企画、準備が始まったでしょ?";
+        public string ttsApiUrl = "http://127.0.0.1:9880/tts";
+        public string ttsRefAudioPath = "";
+        public string ttsPromptText = "";
         public string ttsPromptLang = "ja";
         public string ttsTextLang = "ja";
         public int ttsTopK = 15;
         public float ttsTopP = 1f;
         public float ttsTemperature = 1f;
         public string ttsTextSplitMethod = "cut0";
-        public bool ttsEnabled = true;
+        public bool ttsEnabled = false;
 
         public int settingsVersion = 0;
         public bool alarmsEnabled = true;
@@ -337,6 +343,7 @@ public class SaveLoadHandler : MonoBehaviour
     public static void ApplyAllSettingsToAllAvatars()
     {
         var data = Instance.data;
+        data.NormalizeDanceRange();
         var avatars = Resources.FindObjectsOfTypeAll<AvatarAnimatorController>();
 
         foreach (var avatar in avatars)
@@ -351,7 +358,7 @@ public class SaveLoadHandler : MonoBehaviour
             avatar.DANCE_SWITCH_TIME = data.danceSwitchTime;
             avatar.DANCE_TRANSITION_TIME = data.danceTransitionTime;
             avatar.enableDanceSwitch = data.enableDanceSwitch;
-            avatar.DANCE_CLIP_COUNT = Mathf.Clamp(data.danceClipCount, 1, 20);
+            avatar.DANCE_CLIP_COUNT = data.danceClipCount;
             avatar.pinnedDanceIndex = data.pinnedDanceIndex;
             avatar.enableHusbandoMode = data.enableHusbandoMode;
 

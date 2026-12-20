@@ -1441,6 +1441,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "ダンス数 (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "固定ダンス番号 (-1 = 自動)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "\u30c1\u30e3\u30c3\u30c8\u3068\u97f3\u58f0\u306e\u8a2d\u5b9a"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "\u30b5\u30fc\u30d3\u30b9 URL"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API \u30ad\u30fc"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "\u30e2\u30c7\u30eb"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "\u5c65\u6b74\u306e\u30e1\u30c3\u30bb\u30fc\u30b8\u6570"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "\u6700\u5927\u51fa\u529b\u30c8\u30fc\u30af\u30f3\u6570"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "\u97f3\u58f0\u3092\u6709\u52b9\u5316"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "\u97f3\u58f0\u30b5\u30fc\u30d3\u30b9 URL"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\u53c2\u7167\u97f3\u58f0\u306e\u30d1\u30b9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "\u53c2\u7167\u30c6\u30ad\u30b9\u30c8"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "\u53c2\u7167\u8a00\u8a9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "\u5408\u6210\u8a00\u8a9e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "\u30b5\u30f3\u30d7\u30ea\u30f3\u30b0\u6e29\u5ea6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "\u5206\u5272\u65b9\u6cd5"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

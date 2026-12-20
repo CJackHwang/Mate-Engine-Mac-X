@@ -41,7 +41,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 11243918188544
-    m_Localized: "\u542F\u7528\u89D2\u8272\u8DF3\u821E          \u821E\u8E48\u79CD\u7C7B"
+    m_Localized: "\u542F\u7528\u89D2\u8272\u8DF3\u821E"
     m_Metadata:
       m_Items: []
   - m_Id: 11244643803136
@@ -510,7 +510,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 64486049066295296
-    m_Localized: "\u542F\u7528\u821E\u8E48\u8F6C\u573A          \u5FAA\u73AF/\u56FA\u5B9A\u7247\u6BB5"
+    m_Localized: "\u542F\u7528\u821E\u8E48\u8F6C\u573A"
     m_Metadata:
       m_Items: []
   - m_Id: 64486115202080768
@@ -1451,6 +1451,70 @@ MonoBehaviour:
       m_Items: []
   - m_Id: -10000045
     m_Localized: "3 h"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000046
+    m_Localized: "舞蹈片段数量 (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "固定舞蹈编号 (-1 = 自动)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "\u804a\u5929\u4e0e\u8bed\u97f3\u8bbe\u7f6e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "\u670d\u52a1\u5730\u5740"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API \u5bc6\u94a5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "\u6a21\u578b"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "\u5386\u53f2\u6d88\u606f\u6570"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "\u6700\u5927\u8f93\u51fa\u4ee4\u724c\u6570"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "\u542f\u7528\u8bed\u97f3"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "\u8bed\u97f3\u670d\u52a1\u5730\u5740"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "\u53c2\u8003\u97f3\u9891\u8def\u5f84"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "\u53c2\u8003\u6587\u672c"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "\u53c2\u8003\u8bed\u8a00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "\u5408\u6210\u8bed\u8a00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "\u91c7\u6837\u6e29\u5ea6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "\u5207\u5206\u65b9\u5f0f"
     m_Metadata:
       m_Items: []
 

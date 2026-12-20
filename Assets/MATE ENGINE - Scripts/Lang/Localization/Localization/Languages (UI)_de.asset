@@ -1606,6 +1606,70 @@ MonoBehaviour:
     m_Localized: "3 h"
     m_Metadata:
       m_Items: []
+  - m_Id: -10000046
+    m_Localized: "Anzahl der Tänze (1-20)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000047
+    m_Localized: "Fester Tanzindex (-1 = automatisch)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000048
+    m_Localized: "Chat und Sprache"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000049
+    m_Localized: "Dienst-URL"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000050
+    m_Localized: "API-Schl\u00fcssel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000051
+    m_Localized: "Modell"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000052
+    m_Localized: "Anzahl Nachrichten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000053
+    m_Localized: "Max. Ausgabetokens"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000054
+    m_Localized: "Sprachausgabe aktivieren"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000055
+    m_Localized: "Sprachdienst-URL"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000056
+    m_Localized: "Pfad zur Referenzaufnahme"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000057
+    m_Localized: "Referenztext"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000058
+    m_Localized: "Referenzsprache"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000059
+    m_Localized: "Ausgabesprache"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000060
+    m_Localized: "Temperatur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: -10000061
+    m_Localized: "Textaufteilung"
+    m_Metadata:
+      m_Items: []
 
   references:
     version: 2

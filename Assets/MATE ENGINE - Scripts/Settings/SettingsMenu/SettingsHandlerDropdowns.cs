@@ -71,8 +71,26 @@ public class SettingsHandlerDropdowns : MonoBehaviour
         if (llmBaseUrlInput) llmBaseUrlInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.llmBaseUrl = v; SaveLoadHandler.Instance.SaveToDisk(); });
         if (llmAuthTokenInput) llmAuthTokenInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.llmAuthToken = v; SaveLoadHandler.Instance.SaveToDisk(); });
         if (llmModelInput) llmModelInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.llmModel = v; SaveLoadHandler.Instance.SaveToDisk(); });
-        if (llmMaxMessagesInput) llmMaxMessagesInput.onEndEdit.AddListener(v => { if (int.TryParse(v, out int n)) { SaveLoadHandler.Instance.data.llmMaxMessages = n; SaveLoadHandler.Instance.SaveToDisk(); } });
-        if (llmMaxTokensInput) llmMaxTokensInput.onEndEdit.AddListener(v => { if (int.TryParse(v, out int n)) { SaveLoadHandler.Instance.data.llmMaxTokens = n; SaveLoadHandler.Instance.SaveToDisk(); } });
+        if (llmMaxMessagesInput) llmMaxMessagesInput.onEndEdit.AddListener(text =>
+        {
+            var settings = SaveLoadHandler.Instance;
+            if (int.TryParse(text, out var value) && value > 0)
+            {
+                settings.data.llmMaxMessages = value;
+                settings.SaveToDisk();
+            }
+            llmMaxMessagesInput.SetTextWithoutNotify(settings.data.llmMaxMessages.ToString());
+        });
+        if (llmMaxTokensInput) llmMaxTokensInput.onEndEdit.AddListener(text =>
+        {
+            var settings = SaveLoadHandler.Instance;
+            if (int.TryParse(text, out var value) && value > 0)
+            {
+                settings.data.llmMaxTokens = value;
+                settings.SaveToDisk();
+            }
+            llmMaxTokensInput.SetTextWithoutNotify(settings.data.llmMaxTokens.ToString());
+        });
     }
 
     void BindTTSInputs()
@@ -82,9 +100,36 @@ public class SettingsHandlerDropdowns : MonoBehaviour
         if (ttsPromptTextInput) ttsPromptTextInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.ttsPromptText = v; SaveLoadHandler.Instance.SaveToDisk(); });
         if (ttsPromptLangInput) ttsPromptLangInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.ttsPromptLang = v; SaveLoadHandler.Instance.SaveToDisk(); });
         if (ttsTextLangInput) ttsTextLangInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.ttsTextLang = v; SaveLoadHandler.Instance.SaveToDisk(); });
-        if (ttsTopKInput) ttsTopKInput.onEndEdit.AddListener(v => { if (int.TryParse(v, out int n)) { SaveLoadHandler.Instance.data.ttsTopK = n; SaveLoadHandler.Instance.SaveToDisk(); } });
-        if (ttsTopPInput) ttsTopPInput.onEndEdit.AddListener(v => { if (float.TryParse(v, out float f)) { SaveLoadHandler.Instance.data.ttsTopP = f; SaveLoadHandler.Instance.SaveToDisk(); } });
-        if (ttsTemperatureInput) ttsTemperatureInput.onEndEdit.AddListener(v => { if (float.TryParse(v, out float f)) { SaveLoadHandler.Instance.data.ttsTemperature = f; SaveLoadHandler.Instance.SaveToDisk(); } });
+        if (ttsTopKInput) ttsTopKInput.onEndEdit.AddListener(text =>
+        {
+            var settings = SaveLoadHandler.Instance;
+            if (int.TryParse(text, out var value) && value > 0)
+            {
+                settings.data.ttsTopK = value;
+                settings.SaveToDisk();
+            }
+            ttsTopKInput.SetTextWithoutNotify(settings.data.ttsTopK.ToString());
+        });
+        if (ttsTopPInput) ttsTopPInput.onEndEdit.AddListener(text =>
+        {
+            var settings = SaveLoadHandler.Instance;
+            if (float.TryParse(text, out var value) && value > 0 && value <= 1)
+            {
+                settings.data.ttsTopP = value;
+                settings.SaveToDisk();
+            }
+            ttsTopPInput.SetTextWithoutNotify(settings.data.ttsTopP.ToString());
+        });
+        if (ttsTemperatureInput) ttsTemperatureInput.onEndEdit.AddListener(text =>
+        {
+            var settings = SaveLoadHandler.Instance;
+            if (float.TryParse(text, out var value) && value > 0 && !float.IsInfinity(value))
+            {
+                settings.data.ttsTemperature = value;
+                settings.SaveToDisk();
+            }
+            ttsTemperatureInput.SetTextWithoutNotify(settings.data.ttsTemperature.ToString());
+        });
         if (ttsTextSplitMethodInput) ttsTextSplitMethodInput.onEndEdit.AddListener(v => { SaveLoadHandler.Instance.data.ttsTextSplitMethod = v; SaveLoadHandler.Instance.SaveToDisk(); });
         if (ttsEnabledToggle) ttsEnabledToggle.onValueChanged.AddListener(v => { SaveLoadHandler.Instance.data.ttsEnabled = v; SaveLoadHandler.Instance.SaveToDisk(); });
     }
