@@ -148,6 +148,13 @@ public class SettingsHandlerToggles : MonoBehaviour
         row.name = key;
         row.transform.SetSiblingIndex(source.transform.GetSiblingIndex() + 1);
         row.onValueChanged = new Toggle.ToggleEvent();
+        // “窗口坐下”的说明仅适用于原行，克隆时同步收回其布局高度。
+        var warning = row.transform.Find("Warn");
+        if (warning)
+        {
+            warning.gameObject.SetActive(false);
+            if (row.TryGetComponent<LayoutElement>(out var layout)) layout.preferredHeight = 32;
+        }
         var tip = row.GetComponent<UiTooltip>();
         if (tip && key != "FOLLOW_MUSIC") tip.enabled = false;
         var label = row.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) as Component
