@@ -22,6 +22,8 @@ public class BlendshapeManager : MonoBehaviour
     private List<BlendRef> currentRefs = new List<BlendRef>();
     private string currentSignature = "";
     private string currentAvatarName = "";
+    private Transform currentRoot;
+    private string currentSavePath;
     public Button resetAllButton;
 
     private Dictionary<string, float> blendValues = new Dictionary<string, float>();
@@ -117,20 +119,19 @@ public class BlendshapeManager : MonoBehaviour
             .ToList();
 
         string newSignature = string.Join("|", newRefs.Select(r => r.uniqueKey));
-        bool avatarChanged = !string.Equals(avatarNameGuess, currentAvatarName, StringComparison.Ordinal);
+        bool avatarChanged = currentRoot != root || !string.Equals(avatarNameGuess, currentAvatarName, StringComparison.Ordinal);
         bool setChanged = !string.Equals(newSignature, currentSignature, StringComparison.Ordinal);
 
         if (avatarChanged || setChanged)
         {
+            currentRoot = root;
             currentAvatarName = avatarNameGuess;
+            currentSavePath = null;
             currentSignature = newSignature;
             currentRefs = newRefs;
             RebuildUIBlocks();
             LoadFromDisk();
             ApplyAllToAvatar();
-        }
-        else
-        {
         }
     }
 
@@ -236,8 +237,22 @@ public class BlendshapeManager : MonoBehaviour
 
     private string GetSavePath()
     {
-        string safeName = MakeFileNameSafe(string.IsNullOrEmpty(currentAvatarName) ? "DefaultAvatar" : currentAvatarName);
-        return Path.Combine(GetSaveFolder(), $"{safeName}_Blendshapes.json");
+        return currentSavePath ??= ResolveSavePath(GetSaveFolder(), currentAvatarName, currentRoot ? currentRoot.name : "DefaultAvatar");
+    }
+
+    private static string ResolveSavePath(string folder, string path, string name)
+    {
+        string rootSave = Path.Combine(folder, MakeFileNameSafe(name) + "_Blendshapes.json");
+        if (string.IsNullOrEmpty(path) || !Path.IsPathRooted(path)) return rootSave;
+
+        string destination = Path.Combine(folder, AvatarLibraryMenu.ModelKey(path) + "_Blendshapes.json");
+        if (File.Exists(destination)) return destination;
+
+        // 旧版分别用文件名或模型节点名保存。首次读取时复制，保留原件。
+        string prior = Path.Combine(folder, MakeFileNameSafe(Path.GetFileNameWithoutExtension(path)) + "_Blendshapes.json");
+        if (!File.Exists(prior)) prior = rootSave;
+        if (File.Exists(prior)) File.Copy(prior, destination);
+        return destination;
     }
 
     private static string MakeFileNameSafe(string name)
@@ -285,41 +300,14 @@ public class BlendshapeManager : MonoBehaviour
         var loader = FindAnyObjectByType<VRMLoader>();
         if (loader != null)
         {
-            string key = "SavedPathModel";
-            if (PlayerPrefs.HasKey(key))
+            var model = loader.GetCurrentModel();
+            if (model != null && model.activeInHierarchy)
             {
-                string savedPath = PlayerPrefs.GetString(key);
-                if (!string.IsNullOrEmpty(savedPath))
-                    avatarName = Path.GetFileNameWithoutExtension(savedPath);
+                avatarName = SaveLoadHandler.Instance?.data?.selectedModelPath;
+                return model.transform;
             }
-
-            var loaderType = typeof(VRMLoader);
-            var customModelOutputField = loaderType.GetField("customModelOutput", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-            var mainModelField = loaderType.GetField("mainModel", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
-
-            Transform root = null;
-
-            var customObj = customModelOutputField?.GetValue(loader) as GameObject;
-            var mainObj = mainModelField?.GetValue(loader) as GameObject;
-
-            if (customObj != null)
-            {
-                foreach (Transform child in customObj.transform)
-                {
-                    if (child.gameObject.activeInHierarchy)
-                    {
-                        root = child;
-                        break;
-                    }
-                }
-            }
-
-            if (root == null && mainObj != null && mainObj.activeInHierarchy)
-                root = mainObj.transform;
-
-            if (root != null && string.IsNullOrEmpty(avatarName))
-                avatarName = root.name;
-
+            var root = loader.mainModel && loader.mainModel.activeInHierarchy ? loader.mainModel.transform : null;
+            if (root) avatarName = root.name;
             return root;
         }
 

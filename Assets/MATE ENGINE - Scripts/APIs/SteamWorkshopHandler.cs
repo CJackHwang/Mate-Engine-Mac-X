@@ -51,7 +51,7 @@ public class SteamWorkshopHandler : MonoBehaviour
         string copiedThumbnailPath = null;
         if (File.Exists(entry.thumbnailPath))
         {
-            copiedThumbnailPath = Path.Combine(contentDir, Path.GetFileName(entry.thumbnailPath));
+            copiedThumbnailPath = Path.Combine(contentDir, Path.GetFileNameWithoutExtension(entry.filePath) + "_thumb.png");
             File.Copy(entry.thumbnailPath, copiedThumbnailPath, true);
             copiedThumbnailPath = copiedThumbnailPath.Replace("\\", "/");
         }

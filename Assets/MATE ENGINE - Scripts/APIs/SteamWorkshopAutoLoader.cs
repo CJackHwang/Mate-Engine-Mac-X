@@ -194,15 +194,18 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         if (pendingRefresh) RefreshWorkshopItems();
     }
 
+    private static string WorkshopTarget(string folder, string name, ulong id, List<AvatarLibraryMenu.AvatarEntry> entries)
+    {
+        var target = Path.Combine(folder, name);
+        var alternate = Path.Combine(folder, $"{id}_{name}");
+        // 同名的首个订阅被移除后，后续订阅仍沿用原来的文件路径。
+        if (entries.Any(e => e.steamFileId == id && e.filePath == alternate)) return alternate;
+        return entries.Any(e => e.filePath == target && e.steamFileId != id) ? alternate : target;
+    }
+
     private bool HandleAvatarFile(PublishedFileId_t fileId, string sourcePath, bool needsUpdate, List<AvatarLibraryMenu.AvatarEntry> avatarEntries, string workshopDir, string persistentPath)
     {
-        string baseName = Path.GetFileName(sourcePath);
-        string targetPath = Path.Combine(workshopDir, baseName);
-
-        var existingSamePath = avatarEntries.FirstOrDefault(e => e.filePath == targetPath);
-        if (existingSamePath != null && existingSamePath.steamFileId != fileId.m_PublishedFileId)
-            targetPath = Path.Combine(workshopDir, $"{fileId.m_PublishedFileId}_{baseName}");
-
+        string targetPath = WorkshopTarget(workshopDir, Path.GetFileName(sourcePath), fileId.m_PublishedFileId, avatarEntries);
         bool copiedModel = CopyFileIfNeeded(sourcePath, targetPath, needsUpdate);
 
         bool alreadyRegistered = avatarEntries.Any(e => e.filePath == targetPath);
@@ -236,7 +239,6 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
 
         string thumbnailsFolder = Path.Combine(persistentPath, "Thumbnails");
         try { Directory.CreateDirectory(thumbnailsFolder); } catch { }
-        string thumbFileName = Path.GetFileNameWithoutExtension(targetPath) + "_thumb.png";
         string thumbSourceA = Path.Combine(installDir, Path.GetFileNameWithoutExtension(sourcePath) + "_thumb.png");
         string thumbSourceB = Path.Combine(Path.GetDirectoryName(targetPath) ?? "", Path.GetFileNameWithoutExtension(targetPath) + "_thumb.png");
         string thumbSource = File.Exists(thumbSourceA) ? thumbSourceA : thumbSourceB;
@@ -246,7 +248,7 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         {
             try
             {
-                string outPath = Path.Combine(thumbnailsFolder, Path.GetFileName(thumbFileName));
+                string outPath = AvatarLibraryMenu.ThumbnailPath(thumbnailsFolder, targetPath);
                 CopyFileOverwrite(thumbSource, outPath);
                 thumbnailPath = outPath;
             }
@@ -433,7 +435,8 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
                 try { if (File.Exists(fileFull)) File.Delete(fileFull); } catch { }
                 try
                 {
-                    if (!string.IsNullOrEmpty(thumbFull) && thumbFull.StartsWith(thumbsDir, StringComparison.OrdinalIgnoreCase) && File.Exists(thumbFull))
+                    if (!string.IsNullOrEmpty(thumbFull) && thumbFull.StartsWith(thumbsDir, StringComparison.OrdinalIgnoreCase) &&
+                        File.Exists(thumbFull) && !AvatarLibraryMenu.ThumbnailInUse(avatars, a))
                         File.Delete(thumbFull);
                 }
                 catch { }
