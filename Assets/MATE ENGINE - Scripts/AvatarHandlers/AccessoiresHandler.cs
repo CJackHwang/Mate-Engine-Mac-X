@@ -31,7 +31,6 @@ public class AccessoiresHandler : MonoBehaviour
         public GameObject obj;
         public Vector3 currentPosition;
         public Quaternion currentRotation;
-        public bool lastActiveState;
     }
 
     Dictionary<AccessoryRule, BoneTracking> trackingMap = new Dictionary<AccessoryRule, BoneTracking>();
@@ -41,24 +40,52 @@ public class AccessoiresHandler : MonoBehaviour
         if (animator == null) animator = GetComponent<Animator>();
         if (!SteamDRM.Initialized) SteamDRM.Initialize(steamAppId, ttlDays);
 
+        if (!animator) animator = GetComponentInChildren<Animator>();
+        if (!animator) animator = GetComponentInParent<Animator>();
+        SetAnimator(animator);
+        StartCoroutine(ReinitLoop());
+    }
+
+    internal static void SetModelLayer(GameObject model)
+    {
+        // 仅调整模型网格，避免改变交互碰撞体和阴影平面的图层。
+        int layer = LayerMask.NameToLayer("Model");
+        if (layer < 0) return;
+        foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            if (renderer is SkinnedMeshRenderer || renderer is MeshRenderer)
+                renderer.gameObject.layer = layer;
+    }
+
+    public void SetAnimator(Animator newAnimator)
+    {
+        animator = newAnimator;
+        trackingMap.Clear();
+        if (animator) SetModelLayer(animator.gameObject);
         foreach (var rule in rules)
         {
-            if (rule.linkedObject == null) continue;
-            Transform boneTransform = animator.GetBoneTransform(rule.targetBone);
-            if (boneTransform == null) continue;
-
-            var tracking = new BoneTracking
+            if (rule == null || !rule.linkedObject) continue;
+            var bone = animator && animator.avatar && animator.isHuman
+                ? animator.GetBoneTransform(rule.targetBone) : null;
+            if (!bone)
             {
-                bone = boneTransform,
+                rule.linkedObject.SetActive(false);
+                continue;
+            }
+            foreach (var light in rule.linkedObject.GetComponentsInChildren<Light>(true))
+            {
+                if (light.type != LightType.Point) continue;
+                light.renderMode = LightRenderMode.ForcePixel;
+                light.range = 1.25f;
+                light.cullingMask = LayerMask.GetMask("Model");
+            }
+            trackingMap[rule] = new BoneTracking
+            {
+                bone = bone,
                 obj = rule.linkedObject,
-                currentPosition = boneTransform.position,
-                currentRotation = boneTransform.rotation,
-                lastActiveState = false
+                currentPosition = bone.position,
+                currentRotation = bone.rotation
             };
-            trackingMap[rule] = tracking;
         }
-
-        StartCoroutine(ReinitLoop());
     }
 
     void Update()
@@ -69,14 +96,13 @@ public class AccessoiresHandler : MonoBehaviour
             var tracking = kvp.Value;
 
             bool shouldBeActive =
-                featureEnabled &&
+                tracking.bone != null && featureEnabled &&
                 rule.isEnabled &&
                 (!rule.steamExclusive || SteamDRM.IsEntitled);
 
-            if (tracking.obj != null && tracking.lastActiveState != shouldBeActive)
+            if (tracking.obj != null && tracking.obj.activeSelf != shouldBeActive)
             {
                 tracking.obj.SetActive(shouldBeActive);
-                tracking.lastActiveState = shouldBeActive;
             }
 
             if (shouldBeActive && tracking.obj != null)

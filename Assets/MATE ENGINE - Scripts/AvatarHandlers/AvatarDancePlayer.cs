@@ -368,25 +368,23 @@ namespace CustomDancePlayer
             audioSource.volume = 0.25f;
         }
 
+        static Animator FindModelAnimator(GameObject model)
+        {
+            if (!model || !model.activeInHierarchy) return null;
+            var candidates = model.GetComponentsInChildren<Animator>();
+            return candidates.FirstOrDefault(a => a.isActiveAndEnabled && a.runtimeAnimatorController && a.isHuman)
+                ?? candidates.FirstOrDefault(a => a.isActiveAndEnabled && a.runtimeAnimatorController);
+        }
+
         void FindAvatarSmart()
         {
-            Animator found = null;
             var loader = FindAnyObjectByType<VRMLoader>();
-            if (loader != null)
-            {
-                var current = loader.GetCurrentModel();
-                if (current != null) found = current.GetComponentsInChildren<Animator>(true).FirstOrDefault(a => a && a.gameObject.activeInHierarchy);
-            }
-            if (found == null)
-            {
-                var modelParent = GameObject.Find("Model");
-                if (modelParent != null) found = modelParent.GetComponentsInChildren<Animator>(true).FirstOrDefault(a => a && a.gameObject.activeInHierarchy);
-            }
-            if (found == null)
-            {
-                var all = GameObject.FindObjectsByType<Animator>(FindObjectsInactive.Include);
-                found = all.FirstOrDefault(a => a && a.isActiveAndEnabled);
-            }
+            var found = loader ? FindModelAnimator(loader.GetCurrentModel()) : null;
+            if (!found && loader) found = FindModelAnimator(loader.mainModel);
+            if (!found) found = FindModelAnimator(GameObject.Find("VRMModel"));
+            if (!found) found = FindModelAnimator(GameObject.Find("Model"));
+            if (!found) found = FindObjectsByType<Animator>()
+                .FirstOrDefault(a => a.isActiveAndEnabled && a.runtimeAnimatorController && a.isHuman);
             if (found != animator || (found && found.runtimeAnimatorController != defaultController &&
                                       found.runtimeAnimatorController != overrideController))
             {

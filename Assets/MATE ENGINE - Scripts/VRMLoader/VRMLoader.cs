@@ -291,6 +291,7 @@ public class VRMLoader : MonoBehaviour
         loadedModel.transform.localRotation = Quaternion.identity;
         loadedModel.transform.localScale = Vector3.one;
         currentModel = loadedModel;
+        AccessoiresHandler.SetModelLayer(currentModel);
 
         EnableSkinnedMeshRenderers(currentModel);
         AssignAnimatorController(currentModel);

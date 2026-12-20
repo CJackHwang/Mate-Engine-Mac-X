@@ -101,6 +101,7 @@ public class AvatarWindowHandler : MonoBehaviour
     int _guard;
     int _latch;
     float _nextEnumTime;
+    bool wasTrackingWindow;
     float _nextMacWindowGuardTime;
     bool _macHideForFullscreen;
     // While a macOS Space transition is animating, the desktop (and every normal
@@ -257,12 +258,23 @@ public class AvatarWindowHandler : MonoBehaviour
         HandleCliffTuningHotkey();
         HandleSeatHeightHotkey();
 
-        float enumHz = (controller.isDragging || snappedHWND != IntPtr.Zero) ? Mathf.Max(1f, windowEnumFPS) : Mathf.Max(1f, windowEnumIdleFPS);
-        if (Time.unscaledTime >= _nextEnumTime)
+        bool trackingWindow = controller.isDragging || snappedHWND != IntPtr.Zero;
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+        // 拖动和贴窗时立即采样，限制高刷新率屏幕上的窗口枚举开销。
+        float activeHz = Mathf.Max(60f, windowEnumFPS);
+#else
+        float activeHz = Mathf.Max(1f, windowEnumFPS);
+#endif
+        float enumHz = trackingWindow ? activeHz : Mathf.Max(1f, windowEnumIdleFPS);
+        bool startedTracking = trackingWindow && !wasTrackingWindow;
+        wasTrackingWindow = trackingWindow;
+        if (startedTracking || Time.unscaledTime >= _nextEnumTime)
         {
             UpdateCachedWindows();
             if (snappedHWND != IntPtr.Zero) RebuildActiveOccluders();
-            _nextEnumTime = Time.unscaledTime + 1f / enumHz;
+            float interval = 1f / enumHz;
+            _nextEnumTime = startedTracking ? Time.unscaledTime + interval
+                : Mathf.Max(_nextEnumTime + interval, Time.unscaledTime);
         }
 
 #if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
