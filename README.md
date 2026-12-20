@@ -1,31 +1,78 @@
-# 🍎 Mate Engine for macOS · 伙伴引擎 macOS 版 · Mate Engine macOS 版
+<div align="center">
 
-**Unofficial native macOS port — a desktop pet app with custom VRM avatars, ported from Mate Engine.**
+# Mate Engine for macOS
 
-|  |  |
-|---|---|
-| **This repo** | [`CJackHwang/Mate-Engine-Mac-X`](https://github.com/CJackHwang/Mate-Engine-Mac-X) |
-| **Official upstream** (Windows) | [`shinyflvre/Mate-Engine`](https://github.com/shinyflvre/Mate-Engine) |
-| **Secondary upstream** (unfinished macOS) | [`BNDSer/Mate-Engine-Mac`](https://github.com/BNDSer/Mate-Engine-Mac) |
-| **Platform** | macOS 12.0+ · Universal binary (Apple Silicon + Intel) |
-| **Engine** | Unity 6000.4.8f1 + native Objective-C plugins |
-| **License** | GNU AGPL v3 & MateProv2 |
+**把你喜欢的 VRM 角色放在 Mac 桌面上。**
 
-> ⚠️ **Unofficial notice** — This is a community-made, **unofficial** port. The official project targets Windows. Development continues from the unfinished [`BNDSer/Mate-Engine-Mac`](https://github.com/BNDSer/Mate-Engine-Mac) branch. Note that `Marksonthegamer/Mate-Engine-Linux-Port` is a separate, also-unofficial Linux port and is unrelated to this macOS port.
->
-> 🚧 **Work in progress** — This port is still under **active development and will contain bugs**. Features may be incomplete, and not all official (Windows) features are available yet. If you hit a problem, please report it via [Issues](https://github.com/CJackHwang/Mate-Engine-Mac-X/issues).
+![版本](https://img.shields.io/badge/版本-1.2.0-7056C8)
+![平台](https://img.shields.io/badge/macOS-12%2B-24292F)
+![引擎](https://img.shields.io/badge/Unity-6000.4.8f1-455A64)
+
+[下载发布版](https://github.com/CJackHwang/Mate-Engine-Mac-X/releases)　·　[快速开始](#快速开始)　·　[构建](#从源码构建)　·　[反馈问题](https://github.com/CJackHwang/Mate-Engine-Mac-X/issues)
+
+[简体中文](#chinese)　 /　 [English](#english)　 /　 [日本語](#japanese)
+
+<img src="picture1.jpg" width="760" alt="Mate Engine 在 macOS 桌面上的运行效果">
+
+</div>
+
+<a id="chinese"></a>
+
+这是 [Mate Engine](https://github.com/shinyflvre/Mate-Engine) 的非官方社区移植版，基于 [BNDSer 的 macOS 移植](https://github.com/BNDSer/Mate-Engine-Mac) 继续开发。角色可以坐在窗口边缘、跟随鼠标，也能随系统音乐跳舞。
+
+## 1.2.0 更新
+
+| 功能 | 使用体验 |
+| --- | --- |
+| 设置面板 | 13 个分区，舞蹈数量和固定编号各占一行。滚动语言下拉列表时，背景保持原位。 |
+| 模型导入 | 文件选择改为异步处理。模型库按需加载缩略图，分开保存同名模型的预览。 |
+| 角色互动 | 修正部分模型的头部跟踪偏差，改善切换舞蹈失败后的恢复。 |
+| 聊天与语音 | 在设置中展开连接选项，配置 Anthropic 兼容服务和 GPT-SoVITS。语音默认关闭。 |
+
+## 快速开始
+
+1. 打开 [Releases](https://github.com/CJackHwang/Mate-Engine-Mac-X/releases)，选择已发布的 macOS 应用包。若只有源码，请参阅[构建步骤](#从源码构建)。
+2. 解压后将 `MateEngineX.app` 拖入“应用程序”。更新前先退出旧版。
+3. 启动应用，选择语言并完成引导。使用 **VRM/ME** 导入有权使用的模型。
+4. 右键点击角色或按 **M** 打开设置。首次使用建议先调整角色大小、音量和帧率上限。
+
+<details>
+<summary>权限、隐私与常见问题</summary>
+
+- **音乐和氛围光**　自动跳舞需要捕获系统音频，自动氛围光需要读取屏幕颜色。在“系统设置 → 隐私与安全性”中按需授权，修改后重新启动应用。临时签名的版本更新后可能再次提示授权。
+- **聊天和语音**　开启后，请求内容会发送到你配置的服务。访问令牌保存在本地配置文件中。请勿公开配置文件或在问题反馈中附上令牌。
+- **启动或导入异常**　请在 [Issues](https://github.com/CJackHwang/Mate-Engine-Mac-X/issues) 提供应用版本、macOS 版本、芯片型号、模型格式和复现步骤。附日志前请移除个人路径和凭据。
+
+</details>
+
+## 从源码构建
+
+准备 Unity **6000.4.8f1**、macOS 构建支持和 Xcode 命令行工具。关闭当前项目的 Unity 编辑器，在仓库根目录执行以下命令。
+
+```bash
+./Tools/build_macos.sh
+```
+
+默认输出为 `Builds/macOS/MateEngineX.app`。使用 `./Tools/launch_test.sh` 测试，确认后运行 `./Tools/install_macos.sh` 安装。
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `UNITY_BIN` | 指定 Unity 可执行文件 |
+| `SIGN_IDENTITY` | 指定签名身份，默认使用临时签名 |
+| `PACKAGE_DMG=1` | 创建安装镜像 |
+| `NOTARIZE=1` | 使用已配置的 Apple 开发者凭据进行公证 |
+
+## 许可与致谢
+
+请阅读 [LICENSE.md](LICENSE.md) 中的代码和素材条款。原作素材归 Shiny 等相应权利人所有，默认角色模型归 [Yorshka Shop](https://yorshkasencho.booth.pm/) 所有。请勿随自行发布的构建再分发默认模型。使用社区版不自动获得付费 DLC 权益。
+
+感谢 [shinyflvre](https://github.com/shinyflvre/Mate-Engine) 和 [BNDSer](https://github.com/BNDSer/Mate-Engine-Mac) 的工作。可在 [Steam](https://store.steampowered.com/app/3625270/MateEngine/) 支持原作。
 
 ---
 
-# 🌐 Language / 言語選択 / 语言选择
-
-- [English](#english)
-- [日本語](#japanese)
-- [中文](#chinese)
-
----
-
-## English
+<a id="english"></a>
+<details>
+<summary>English guide</summary>
 
 ### What is this?
 
@@ -174,9 +221,11 @@ This is a community port — features and future updates depend on the original 
 - [maoxig/MateEngine-CustomDancePlayer](https://github.com/maoxig/MateEngine-CustomDancePlayer) — community mod: custom dance player
 - Full upstream README (EN/JA/ZH) and the Desktop-Mate feature comparison are in the [official repo](https://github.com/shinyflvre/Mate-Engine)
 
----------------------------------------------------------------------
+</details>
 
-## Japanese
+<a id="japanese"></a>
+<details>
+<summary>日本語ガイド</summary>
 
 # 🍎 Mate Engine macOS 版
 
@@ -334,162 +383,4 @@ SIGN_IDENTITY="Developer ID Application: あなたの名前 (TEAMID)" NOTARIZE=1
 - [maoxig/MateEngine-CustomDancePlayer](https://github.com/maoxig/MateEngine-CustomDancePlayer) — コミュニティMod：カスタムダンスプレイヤー
 - 元リポジトリの完全なREADME（EN/JA/ZH）とDesktop Mateとの機能比較は [公式リポジトリ](https://github.com/shinyflvre/Mate-Engine) にあります
 
----------------------------------------------------------------------
-
-## Chinese
-
-# 🍎 伙伴引擎 macOS 版
-
-**非官方 macOS 原生移植版 — 支持自定义 VRM 角色的桌面宠物应用。**
-
-|  |  |
-|---|---|
-| **本项目** | [`CJackHwang/Mate-Engine-Mac-X`](https://github.com/CJackHwang/Mate-Engine-Mac-X) |
-| **官方上游**（Windows） | [`shinyflvre/Mate-Engine`](https://github.com/shinyflvre/Mate-Engine) |
-| **二级上游**（未完成的 macOS 版） | [`BNDSer/Mate-Engine-Mac`](https://github.com/BNDSer/Mate-Engine-Mac) |
-| **平台** | macOS 12.0+ · 通用二进制（Apple Silicon + Intel） |
-| **引擎** | Unity 6000.4.8f1 + 原生 Objective-C 插件 |
-| **许可** | GNU AGPL v3 & MateProv2 |
-
-> ⚠️ **非官方声明** — 本项目为社区**非官方**移植，官方版本面向 Windows。本项目接续未完成的 [`BNDSer/Mate-Engine-Mac`](https://github.com/BNDSer/Mate-Engine-Mac) 继续开发。另请注意：`Marksonthegamer/Mate-Engine-Linux-Port` 是独立的非官方 Linux 移植，与本 macOS 移植无关。
->
-> 🚧 **仍在开发中** — 本移植项目工作仍在进行，**仍会存在很多 Bug**。部分功能可能不完整，官方 Windows 版的全部功能尚未全部支持。如遇问题，请在 [Issues](https://github.com/CJackHwang/Mate-Engine-Mac-X/issues) 中反馈。
-
-### 📸 实机测试截图
-
-<img src="picture1.jpg" width="640" alt="macOS 实机测试截图">
-
-<img src="picture.2jpg.jpg" width="400" alt="macOS 实机测试截图（竖屏）">
-
-### 📚 项目谱系
-
-| 角色 | 仓库 | 说明 |
-|---|---|---|
-| 官方上游 | [shinyflvre/Mate-Engine](https://github.com/shinyflvre/Mate-Engine) | 原作者编写的 Windows 官方版 |
-| 二级上游 | [BNDSer/Mate-Engine-Mac](https://github.com/BNDSer/Mate-Engine-Mac) | 未完成的 macOS 移植：v1 修复 WinAPI 使 Mac 基础可用 → v2 替换 LLM 后端、添加 TTS → … → v8 舞蹈动作选择；窗口坐基础；升级 Unity 6000.4.8f1 |
-| 本项目 | [CJackHwang/Mate-Engine-Mac-X](https://github.com/CJackHwang/Mate-Engine-Mac-X) | 接续 BNDSer 的未完成工作，**完成 macOS 原生移植**：构建脚本、原生插件、ScreenCaptureKit 音乐舞蹈、氛围光、完整 i18n 与打磨 |
-
-### ✨ 移植功能支持情况
-
-**原生 macOS 插件（clang 编译的 .bundle，通用二进制）**
-
-| 插件 | 用途 |
-|---|---|
-| `MacSystem.bundle` | 窗口管理、屏幕捕获授权（`CGRequestScreenCaptureAccess`）、显示器查询 |
-| `MacWindowList.bundle` | 前→后窗口枚举（支撑“坐在窗口边缘”） |
-| `MacAudioMonitor.bundle` | ScreenCaptureKit 系统音频捕获（随音乐跳舞） |
-| `MacWindowFix.bundle` | macOS 专属窗口交互修正（失焦跳动等） |
-
-**核心功能**
-
-| 功能 | 状态 | 说明 |
-|---|---|---|
-| 原生 macOS 运行 | ✅ | 通用二进制（arm64 + x86_64），macOS 12.0+ |
-| 透明无边框置顶窗口 | ✅ | 通过 UniWindowController 实现 |
-| 窗口坐立 / 吸附 | ✅ | 坐在窗口上/下边缘（`up` / `down` / `auto` 三种模式）；坐线以下绝对遮挡；运行时深度/高度微调 |
-| 随音乐跳舞 | ✅ | ScreenCaptureKit 系统音频捕获（需屏幕录制权限）；20 个舞蹈片段可选 |
-| 氛围光 / 环境光 | ✅ | 实时跟随桌面配色（需屏幕录制权限）；默认开启、亮度自适应；无权限时回退常规手动灯光 |
-| 13 语言本地化 | ✅ | EN / 简中 / 繁中 / 日 / 韩 / 德 / 西 / 法 / 波兰 / 俄 / 土耳其 / 乌克兰 / 哈萨克 |
-| AI 对话 | ✅ | LLM 后端替换为 Anthropic API |
-| 语音合成 TTS | ✅ | GPT-SoVITS；独立音量控制、可重复/打断播放 |
-| 崩溃恢复 | ✅ | 专门的崩溃恢复场景 + 临时空场景 |
-| 中/韩文等字体回退 | ✅ | 动态字体回退，避免“豆腐块” |
-| VRM 文件选择 | ✅ | 修复 macOS 文件选择器换行导致 VRM 被误判为 DLC 的问题 |
-| 开屏窗口自适应 | ✅ | 按主显示器可见工作区缩放（扣除菜单栏/程序坞） |
-| 智能设置菜单 | ✅ | 运行时动态生成的行、修正后的控件布局 |
-| 开箱即用默认参数 | ✅ | 画面精致、氛围灯柔和、核心功能默认开启 |
-
-### 🆚 与官方（Windows）版的差异
-
-| 方面 | 官方（Windows） | 本移植（macOS） |
-|---|---|---|
-| 运行平台 | Windows 10/11 | macOS 12.0+（通用二进制） |
-| 随音乐跳舞 | Windows 音频回环捕获 | ScreenCaptureKit 系统音频捕获，**需屏幕录制权限** |
-| 坐立目标 | 窗口 + 任务栏 | 窗口上/下边缘（macOS 无任务栏，`up` / `down` / `auto` 模式） |
-| 氛围光 | 无 | **新增**：实时跟随桌面配色（需屏幕录制权限） |
-| LLM 后端 | 本地 QWEN 2.5 1.5b | Anthropic API（云端） |
-| TTS 语音 | 无 | **新增**：GPT-SoVITS TTS |
-| 系统权限 | 无特殊权限 | 屏幕录制权限（氛围光 + 随音乐跳舞） |
-| 数字签名 | 未签名（有杀软误报） | 默认 ad-hoc 签名；发布建议 Developer ID + 公证 |
-| Steam Workshop | ✅ | ⚠️ Windows 专属，macOS 移植暂不支持/未验证 |
-
-### 🚀 下载与使用
-
-**从 Release 下载**
-
-1. 打开 [Releases](https://github.com/CJackHwang/Mate-Engine-Mac-X/releases) 页面（仓库右侧 Releases 区域）。
-2. 下载最新发布的**应用压缩包**（如 `MateEngineX-vX.X.X-macOS.zip`），**不要**下载标记为 `Source code` 的源码包。
-3. 解压，将 `MateEngineX.app` 拖入 `/Applications/`（或任意位置）。
-
-> 如果 Releases 页面暂无可下载产物，请参考下方「构建与运行」自行构建。
-
-**首次启动**
-
-1. **绕过 Gatekeeper**（未签名/未公证应用）：右键点击 `MateEngineX.app` → **打开**；或在「系统设置 → 隐私与安全」中允许。
-2. 授予**屏幕录制**权限（用于氛围光与随音乐跳舞）：系统设置 → 隐私与安全 → 屏幕录制 → 开启 `MateEngineX`。
-3. 启动应用。**右键点击角色**或按 **`M`** 键打开设置菜单。
-4. 在设置菜单中导入你的 VRM 模型（支持 `.vrm` / `.me` / `.prefab`）。
-
-### 🔐 权限说明
-
-**屏幕录制（Screen Recording）**（系统设置 → 隐私与安全 → 屏幕录制）用于：
-
-- 氛围光（跟随桌面配色）
-- 随音乐跳舞（系统音频捕获）
-
-未授予权限时应用会**降级运行**：不自动跳舞、氛围光回退为常规手动灯光，其余功能不受影响。
-
-⚠️ **ad-hoc 签名提示**：默认构建为 ad-hoc 签名（`codesign -s -`），macOS 会把每次重新构建当作新应用，屏幕录制权限在每次更新后都需要重新授权。重置并重新授权：
-
-```bash
-tccutil reset ScreenCapture com.Shinymoon.MateEngineX
-# 重新启动应用 → 在系统提示中点「允许」→ 完全退出后再次启动
-```
-
-如需**跨更新保持权限**，请使用正式证书签名（并可选公证）：
-
-```bash
-SIGN_IDENTITY="Developer ID Application: 你的名字 (TEAMID)" NOTARIZE=1 ./Tools/build_macos.sh
-```
-
-### 🛠 构建与运行（macOS）
-
-**前置要求**：macOS 12.0+、[Unity 6000.4.8f1](https://unity.com/releases/editor/whats-new/6000.4.8f1)、Xcode 命令行工具（`clang`）。
-
-```bash
-./Tools/build_macos.sh        # 构建 Builds/macOS/MateEngineX.app（原生插件 → Unity 打包 → 签名 → 架构校验）
-./Tools/launch_test.sh        # 启动应用并打印音频捕获诊断
-./Tools/install_macos.sh      # 安装到 /Applications/MateEngineX.app
-```
-
-产物输出在 `Builds/macOS/MateEngineX.app`，复制到 `/Applications/` 即可安装。
-
-**构建参数（环境变量）**
-
-| 变量 | 说明 |
-|---|---|
-| `UNITY_BIN` | Unity 可执行文件路径（默认自动探测 6000.4.8f1） |
-| `SIGN_IDENTITY` | 签名身份（默认 ad-hoc `-`） |
-| `NOTARIZE=1` | 进行 Apple 公证（需 `APPLE_ID` / `APPLE_TEAM_ID` / `APPLE_ID_PASSWORD`） |
-| `PACKAGE_DMG=1` | 同时生成 .dmg 安装镜像 |
-
-### ⚖️ 许可
-
-本项目沿用上游许可：**GNU AGPL v3 & MateProv2**（请仔细阅读许可条款）。
-
-- 默认角色模型版权归 [Yorshka Shop](https://yorshkasencho.booth.pm/) 所有，请勿在你的构建中再分发。
-- 本移植新增的脚本与原生插件代码按相同许可发布。
-
-### ❤️ 支持官方项目
-
-本项目是社区移植，功能与后续更新依赖原作者持续开发，请支持他们：
-
-- **Steam 购买**：[MateEngine](https://store.steampowered.com/app/3625270/MateEngine/) —— 任何 Steam 购买都将帮助开发与未来更新；GitHub 上始终免费。
-- **免费初音未来 VRM**：[booth.pm](https://booth.pm/en/items/3226395)
-
-### 🙏 致谢
-
-- [shinyflvre/Mate-Engine](https://github.com/shinyflvre/Mate-Engine) — 官方上游，原作者
-- [BNDSer/Mate-Engine-Mac](https://github.com/BNDSer/Mate-Engine-Mac) — 二级上游，macOS 移植的奠基工作（v1–v8、窗口坐基础、LLM/TTS 替换）
-- [maoxig/MateEngine-CustomDancePlayer](https://github.com/maoxig/MateEngine-CustomDancePlayer) — 社区模组：自定义舞蹈播放器
-- 上游完整的英文 / 日文 / 中文说明与功能对比请见 [官方仓库](https://github.com/shinyflvre/Mate-Engine)
+</details>
