@@ -148,8 +148,6 @@ namespace CustomDancePlayer
         Coroutine scheduledCo;
         bool guardActive;
         double guardUntilUtc;
-        bool animatorFrozen;
-        float animatorPrevSpeed = 1f;
         readonly List<Button> tempDisabled = new();
         float storedSliderValue = -1f;
         float storedAudioVolume = -1f;
@@ -174,7 +172,6 @@ namespace CustomDancePlayer
             var dir = Path.Combine(Application.persistentDataPath, "Sync");
             try { Directory.CreateDirectory(dir); } catch { }
             busPath = Path.Combine(dir, syncFileName);
-            TryAcquireLeader();
         }
 
         IEnumerator Start()
@@ -192,6 +189,7 @@ namespace CustomDancePlayer
 
         void OnEnable()
         {
+            TryAcquireLeader();
             if (enableSync)
             {
                 StartCoroutine(Poll());
@@ -203,6 +201,7 @@ namespace CustomDancePlayer
         {
             if (animator == null) return false;
             if (layerIndex < 0) layerIndex = animator.GetLayerIndex(danceLayerName);
+            if (layerIndex < 0) return false;
             var st = animator.GetCurrentAnimatorStateInfo(layerIndex);
             return st.shortNameHash == stateHash;
         }
@@ -211,7 +210,7 @@ namespace CustomDancePlayer
         {
             if (animator == null) return false;
             if (layerIndex < 0) layerIndex = animator.GetLayerIndex(danceLayerName);
-            return !IsOnDanceState() && !animator.IsInTransition(layerIndex) &&
+            return layerIndex >= 0 && !IsOnDanceState() && !animator.IsInTransition(layerIndex) &&
                    HasBool(waitingParam) && animator.GetBool(waitingParam);
         }
 
@@ -220,50 +219,28 @@ namespace CustomDancePlayer
 
         void OnDisable()
         {
-            if (scheduledCo != null) { StopCoroutine(scheduledCo); scheduledCo = null; }
+            StopAndUnload();
             StopAllCoroutines();
             ReleaseLeader();
-            UnfreezeAnimator();
-            guardActive = false;
             ReenableAll();
         }
 
         void Update()
         {
-            RefreshAnimatorIfChanged();
-
-            bool dancingOn = animator != null && HasBool(customDancingParam) && animator.GetBool(customDancingParam);
-            if (isPlaying && !dancingOn && !holdDuringTransition) StopAndUnload();
-
+            if (isPlaying || holdDuringTransition) RefreshAnimatorIfChanged();
+            if (isPlaying && !holdDuringTransition && (!animator || !animator.GetBool(customDancingParam)))
+                StopAndUnload();
 
             float total = currentTotalSeconds;
-            float elapsed = 0f;
-
-            if (isPlaying)
-            {
-                if (audioSource != null && audioSource.clip != null)
-                {
-                    total = audioSource.clip.length;
-                    elapsed = audioSource.time;
-                    currentTotalSeconds = total;
-                }
-                else elapsed = Mathf.Clamp(Time.time - playStartTime, 0f, total);
-            }
-
+            float elapsed = GetPlaybackTime();
             if (progressSlider != null && total > 0f) progressSlider.value = Mathf.Clamp01(elapsed / total);
             else if (progressSlider != null) progressSlider.value = 0f;
 
             UpdateTimeLabels(elapsed, total);
 
-            if (!(enableSync && isLeader))
-            {
-                if (isPlaying && total > 0f)
-                {
-                    bool audioEnded = audioSource != null && audioSource.clip != null && !audioSource.loop && audioSource.time >= audioSource.clip.length - 0.05f;
-                    bool timeReached = elapsed >= total - 0.05f;
-                    if (audioEnded || timeReached) TryAutoNext();
-                }
-            }
+            if (isPlaying && !holdDuringTransition && !(enableSync && isLeader) &&
+                total > 0f && elapsed >= total - 0.05f)
+                TryAutoNext();
 
             if (guardActive)
             {
@@ -283,8 +260,7 @@ namespace CustomDancePlayer
 
         void OnPlayClicked()
         {
-            SetWaiting(true);
-            SetDancing(false);
+            if (entries.Count == 0) return;
             if (enableSync && isLeader)
             {
                 int idx = ResolvePlayableIndex();
@@ -302,8 +278,7 @@ namespace CustomDancePlayer
 
         void OnListItemClicked(int idx)
         {
-            SetWaiting(true);
-            SetDancing(false);
+            if (entries.Count == 0) return;
             if (enableSync && isLeader)
             {
                 var e = idx >= 0 && idx < entries.Count ? entries[idx] : null;
@@ -321,8 +296,7 @@ namespace CustomDancePlayer
 
         void OnNextClicked()
         {
-            SetWaiting(true);
-            SetDancing(false);
+            if (entries.Count == 0) return;
             int target = NextIndexForManual(true);
             if (enableSync && isLeader)
             {
@@ -339,8 +313,7 @@ namespace CustomDancePlayer
         }
         void OnPrevClicked()
         {
-            SetWaiting(true);
-            SetDancing(false);
+            if (entries.Count == 0) return;
             int target = NextIndexForManual(false);
             if (enableSync && isLeader)
             {
@@ -414,8 +387,10 @@ namespace CustomDancePlayer
                 var all = GameObject.FindObjectsByType<Animator>(FindObjectsInactive.Include);
                 found = all.FirstOrDefault(a => a && a.isActiveAndEnabled);
             }
-            if (found != animator)
+            if (found != animator || (found && found.runtimeAnimatorController != defaultController &&
+                                      found.runtimeAnimatorController != overrideController))
             {
+                placeholderClipCached = null;
                 animator = found;
                 lastAnimator = animator;
                 defaultController = animator != null ? animator.runtimeAnimatorController : null;
@@ -427,7 +402,8 @@ namespace CustomDancePlayer
 
         void RefreshAnimatorIfChanged()
         {
-            if (animator == null || lastAnimator == null || animator != lastAnimator || animator.runtimeAnimatorController != defaultController)
+            if (animator == null || lastAnimator == null || animator != lastAnimator || !animator.isActiveAndEnabled ||
+                (animator.runtimeAnimatorController != defaultController && animator.runtimeAnimatorController != overrideController))
             {
                 FindAvatarSmart();
             }
@@ -438,7 +414,7 @@ namespace CustomDancePlayer
             UnloadEntry(loadedEntry);
             loadedEntry = null;
 
-            foreach (var e in entries) { try { e.bundle?.Unload(true); } catch { } e.bundle = null; e.clip = null; e.audio = null; }
+            foreach (var e in entries) UnloadEntry(e);
             entries.Clear();
             byId.Clear();
 
@@ -688,7 +664,7 @@ namespace CustomDancePlayer
         bool EnsureAnimatorReady()
         {
             RefreshAnimatorIfChanged();
-            if (animator == null) return false;
+            if (animator == null || !animator.runtimeAnimatorController || !HasBool(customDancingParam)) return false;
 
             if (defaultController == null) defaultController = animator.runtimeAnimatorController;
             if (layerIndex < 0) layerIndex = animator.GetLayerIndex(danceLayerName);
@@ -713,170 +689,127 @@ namespace CustomDancePlayer
         AnimationClip FindPlaceholderClip(RuntimeAnimatorController ctrl, string name)
         {
             if (ctrl == null) return null;
-            var aocProbe = new AnimatorOverrideController(ctrl);
-            var clips = aocProbe.animationClips;
+            var clips = ctrl.animationClips;
             return clips.FirstOrDefault(c => c != null && c.name == name);
         }
 
-        public bool PlayIndex(int index)
+        public bool PlayIndex(int index) => StartDance(index, 0f);
+
+        bool StartDance(int index, float offset)
         {
-            if (entries.Count == 0 || index < 0 || index >= entries.Count) return false;
-            if (!EnsureAnimatorReady()) return false;
-            if (playRoutine != null) StopCoroutine(playRoutine);
-            playRoutine = StartCoroutine(SmoothPlayFlow(index));
+            if (index < 0 || index >= entries.Count || !isActiveAndEnabled || !EnsureAnimatorReady())
+            {
+                if (holdDuringTransition) StopAndUnload();
+                return false;
+            }
+            guardActive = false;
+            if (scheduledCo != null) StopCoroutine(scheduledCo);
+            scheduledCo = null;
+            playRoutine = StartCoroutine(SmoothPlayFlow(index, offset));
             return true;
         }
 
-        IEnumerator SmoothPlayFlow(int index)
+        IEnumerator SmoothPlayFlow(int index, float offset)
         {
-            holdDuringTransition = true;
-            FreezeAnimator();
-            PauseAudio();
-            SetDancing(false);
-            SetWaiting(true);
-
-            float timeout = 2f;
-            float t0 = Time.unscaledTime;
-            while (!IsFullyInWaiting() && Time.unscaledTime - t0 < timeout)
+            EnforceHold();
+            float deadline = Time.unscaledTime + 2f;
+            yield return null;
+            while (!IsFullyInWaiting() && Time.unscaledTime < deadline)
                 yield return null;
 
-            var prev = loadedEntry;
-
-            var e = entries[index];
-            if (e.bundle == null)
+            bool started = false;
+            try
             {
-                string bp = string.IsNullOrEmpty(e.bundlePath) ? e.path : e.bundlePath;
-                e.bundle = AssetBundle.LoadFromFile(bp);
-                if (e.bundle == null) { UnfreezeAnimator(); holdDuringTransition = false; yield break; }
+                if (index >= entries.Count || !EnsureAnimatorReady() || !placeholderClipCached || !overrideController)
+                    yield break;
+                var entry = entries[index];
+                if (!LoadDance(entry))
+                {
+                    Debug.LogWarning($"舞蹈包加载失败或缺少动画片段：{entry.id}");
+                    yield break;
+                }
+                BeginPlayback(entry, index, offset);
+                started = true;
             }
-            if (e.clip == null) e.clip = e.bundle.LoadAllAssets<AnimationClip>().FirstOrDefault();
-            if (e.audio == null) e.audio = e.bundle.LoadAllAssets<AudioClip>().FirstOrDefault();
-
-            if (!EnsureAnimatorReady()) { UnfreezeAnimator(); holdDuringTransition = false; yield break; }
-
-            if (placeholderClipCached == null) placeholderClipCached = FindPlaceholderClip(defaultController, placeholderClipName);
-            if (overrideController == null || placeholderClipCached == null) { UnfreezeAnimator(); holdDuringTransition = false; yield break; }
-
-            overrideController[placeholderClipName] = e.clip != null ? e.clip : placeholderClipCached;
-
-            if (prev != null && prev != e)
+            finally
             {
-                UnloadEntry(prev);
-                StartCoroutine(UnloadUnusedAssetsRoutine());
+                playRoutine = null;
+                holdDuringTransition = false;
+                autoNextScheduled = false;
+                if (!started) StopAndUnload();
             }
-
-            if (audioSource == null) EnsureAudioSource();
-            if (audioSource != null)
-            {
-                audioSource.Stop();
-                audioSource.clip = e.audio;
-                audioSource.time = 0f;
-                audioSource.loop = false;
-            }
-
-            currentTotalSeconds = e.audio != null ? e.audio.length : (e.clip != null ? e.clip.length : 0f);
-            playStartTime = Time.time;
-            isPlaying = true;
-
-            currentIndex = index;
-            loadedEntry = e;
-            UpdatePlayingNowLabel(e.id);
-            UpdateAuthorLabel(e.author);
-            UpdateTimeLabels(0f, currentTotalSeconds);
-
-            SetWaiting(false);
-            SetDancing(true);
-            UnfreezeAnimator();
-            ResumeAudio();
-
-            holdDuringTransition = false;
-            playRoutine = null;
         }
 
+        void ReleaseDance()
+        {
+            if (audioSource && loadedEntry != null)
+            {
+                audioSource.Stop();
+                audioSource.clip = null;
+            }
+            if (overrideController && placeholderClipCached)
+                overrideController[placeholderClipName] = placeholderClipCached;
+            UnloadEntry(loadedEntry);
+            loadedEntry = null;
+        }
 
+        bool LoadDance(DanceEntry entry)
+        {
+            // 不同模组可能使用同一内部包名，必须先解除引用并卸载上一包。
+            if (loadedEntry != entry) ReleaseDance();
+            loadedEntry = entry;
+            if (!entry.bundle)
+                entry.bundle = AssetBundle.LoadFromFile(string.IsNullOrEmpty(entry.bundlePath) ? entry.path : entry.bundlePath);
+            if (!entry.bundle) return false;
+            if (!entry.clip) entry.clip = entry.bundle.LoadAllAssets<AnimationClip>().FirstOrDefault();
+            if (!entry.audio) entry.audio = entry.bundle.LoadAllAssets<AudioClip>().FirstOrDefault();
+            return entry.clip != null;
+        }
+
+        void BeginPlayback(DanceEntry entry, int index, float offset)
+        {
+            overrideController[placeholderClipName] = entry.clip;
+            if (!audioSource) EnsureAudioSource();
+            currentTotalSeconds = entry.audio ? entry.audio.length : entry.clip.length;
+            offset = Mathf.Clamp(offset, 0f, currentTotalSeconds);
+            audioSource.Stop();
+            audioSource.clip = entry.audio;
+            if (entry.audio) audioSource.time = offset;
+            audioSource.loop = false;
+
+            playStartTime = Time.time - offset;
+            isPlaying = true;
+            currentIndex = index;
+            UpdatePlayingNowLabel(entry.id);
+            UpdateAuthorLabel(entry.author);
+            UpdateTimeLabels(offset, currentTotalSeconds);
+            SetWaiting(false);
+            SetDancing(true);
+            ResumeAudio();
+        }
 
         void StopAndUnload()
         {
-            if (audioSource != null)
-            {
-                try { audioSource.Stop(); } catch { }
-                try { if (audioSource.clip != null) audioSource.clip.UnloadAudioData(); } catch { }
-                audioSource.clip = null;
-            }
-
-            if (animator != null)
-            {
-                if (overrideController != null && placeholderClipCached != null)
-                    overrideController[placeholderClipName] = placeholderClipCached;
-
-                SetDancing(false);
-                SetWaiting(false);
-            }
-
-            isPlaying = false;
-            UpdatePlayingNowLabel(null);
-            UpdateAuthorLabel(null);
-            UpdateTimeLabels(0f, 0f);
-            StartCoroutine(UnloadUnusedAssetsRoutine());
-        }
-
-        public void StopPlay()
-        {
-            if (!EnsureAnimatorReady())
-            {
-                isPlaying = false;
-                UpdatePlayingNowLabel(null);
-                UpdateAuthorLabel(null);
-                UpdateTimeLabels(0f, 0f);
-                return;
-            }
             if (playRoutine != null) StopCoroutine(playRoutine);
-            playRoutine = StartCoroutine(SmoothStopFlow());
-        }
-        IEnumerator SmoothStopFlow()
-        {
-            holdDuringTransition = true;
-            FreezeAnimator();
-            PauseAudio();
-
+            if (scheduledCo != null) StopCoroutine(scheduledCo);
+            playRoutine = scheduledCo = null;
+            guardActive = holdDuringTransition = autoNextScheduled = isPlaying = false;
+            currentTotalSeconds = 0f;
             SetDancing(false);
-
-            float timeout = 2f;
-            float t0 = Time.unscaledTime;
-            while (IsOnDanceState() && Time.unscaledTime - t0 < timeout)
-                yield return null;
-
-            if (overrideController != null && placeholderClipCached != null)
-                overrideController[placeholderClipName] = placeholderClipCached;
-
-            if (audioSource != null)
-            {
-                try { audioSource.Stop(); } catch { }
-                try { if (audioSource.clip != null) audioSource.clip.UnloadAudioData(); } catch { }
-                audioSource.clip = null;
-            }
-            var prev = loadedEntry;
-            loadedEntry = null;
-            if (prev != null)
-            {
-                UnloadEntry(prev);
-                StartCoroutine(UnloadUnusedAssetsRoutine());
-            }
-
-            isPlaying = false;
+            SetWaiting(false);
+            ReleaseDance();
+            UnmuteFollower();
             UpdatePlayingNowLabel(null);
             UpdateAuthorLabel(null);
             UpdateTimeLabels(0f, 0f);
-
-            UnfreezeAnimator();
-            holdDuringTransition = false;
-            playRoutine = null;
         }
+
+        public void StopPlay() => StopAndUnload();
 
         void UnloadEntry(DanceEntry e)
         {
             if (e == null) return;
-            try { if (e.bundle != null) e.bundle.Unload(true); } catch { }
+            if (e.bundle != null) e.bundle.Unload(true);
             e.bundle = null;
             e.clip = null;
             e.audio = null;
@@ -931,15 +864,11 @@ namespace CustomDancePlayer
         void OnDestroy()
         {
             UnloadEntry(loadedEntry);
-            foreach (var e in entries) { try { e.bundle?.Unload(true); } catch { } }
+            foreach (var e in entries) UnloadEntry(e);
             entries.Clear();
             byId.Clear();
         }
 
-        IEnumerator UnloadUnusedAssetsRoutine()
-        {
-            yield return Resources.UnloadUnusedAssets();
-        }
         void TryAutoNext()
         {
             if (autoNextScheduled) return;
@@ -950,6 +879,7 @@ namespace CustomDancePlayer
         IEnumerator AutoNextCo()
         {
             yield return null;
+            if (!autoNextScheduled || holdDuringTransition || !isPlaying) yield break;
             int target = NextIndexForAuto();
             if (target >= 0) PlayIndex(target);
             autoNextScheduled = false;
@@ -958,7 +888,14 @@ namespace CustomDancePlayer
         public AnimationClip GetCurrentClip() => loadedEntry != null ? loadedEntry.clip : null;
         public float GetPlaybackTime()
         {
-            if (audioSource != null && audioSource.clip != null) return audioSource.time;
+            if (audioSource && audioSource.clip)
+            {
+                // 音频自然结束后 Unity 可能在下一次轮询前将播放位置重置为零。
+                if (isPlaying && !holdDuringTransition && !audioSource.isPlaying &&
+                    Time.time - playStartTime >= currentTotalSeconds)
+                    return currentTotalSeconds;
+                return audioSource.time;
+            }
             if (isPlaying) return Mathf.Clamp(Time.time - playStartTime, 0f, currentTotalSeconds);
             return 0f;
         }
@@ -1054,11 +991,11 @@ namespace CustomDancePlayer
             var wait = new WaitForSecondsRealtime(0.05f);
             while (true)
             {
-                if (enableSync && isLeader)
+                if (enableSync && isLeader && isPlaying && !holdDuringTransition)
                 {
-                    if (audioSource != null && audioSource.clip != null && audioSource.time > 0f)
+                    if (currentTotalSeconds > 0f)
                     {
-                        float remain = audioSource.clip.length - audioSource.time;
+                        float remain = currentTotalSeconds - GetPlaybackTime();
                         if (remain <= 0.18f && !autoNextScheduled)
                         {
                             autoNextScheduled = true;
@@ -1119,11 +1056,11 @@ namespace CustomDancePlayer
         IEnumerator Co(double wait, Action act)
         {
             if (wait > 0) yield return new WaitForSecondsRealtime((float)wait);
-            act();
-            UnfreezeAnimator();
-            guardActive = false;
-            ReenableAll();
             scheduledCo = null;
+            guardActive = false;
+            act();
+            if (holdDuringTransition && playRoutine == null) StopAndUnload();
+            ReenableAll();
         }
 
         void TryPlayCurrentOrFirst()
@@ -1235,26 +1172,11 @@ namespace CustomDancePlayer
         void EnforceHold()
         {
             holdDuringTransition = true;
-            FreezeAnimator();
+            if (playRoutine != null) StopCoroutine(playRoutine);
+            playRoutine = null;
             PauseAudio();
             SetDancing(false);
             SetWaiting(true);
-        }
-
-        void FreezeAnimator()
-        {
-            if (animator == null) return;
-            if (animatorFrozen) return;
-            animatorPrevSpeed = animator.speed > 0f ? animator.speed : 1f;
-            animator.speed = 0f;
-            animatorFrozen = true;
-        }
-
-        void UnfreezeAnimator()
-        {
-            if (animator == null) return;
-            animator.speed = animatorPrevSpeed > 0f ? animatorPrevSpeed : 1f;
-            animatorFrozen = false;
         }
 
         void ReenableAll()
@@ -1289,24 +1211,21 @@ namespace CustomDancePlayer
             string sid = GetCurrentStableId();
             float t = GetPlaybackTime();
 
+            StopAndUnload();
             LoadAllSources();
             BuildListUI();
 
             if (wasPlaying && !string.IsNullOrEmpty(sid))
             {
                 int i = entries.FindIndex(e => string.Equals(e.stableId, sid, StringComparison.OrdinalIgnoreCase));
-                if (i >= 0)
-                {
-                    PlayIndex(i);
-                    if (audioSource != null && audioSource.clip != null)
-                        audioSource.time = Mathf.Clamp(t, 0f, audioSource.clip.length);
-                }
+                if (i >= 0) StartDance(i, t);
+                else currentIndex = -1;
             }
         }
 
         bool HasBool(string param)
         {
-            if (animator == null) return false;
+            if (animator == null || !animator.runtimeAnimatorController) return false;
             var ps = animator.parameters;
             for (int i = 0; i < ps.Length; i++)
                 if (ps[i].type == AnimatorControllerParameterType.Bool && ps[i].name == param)
