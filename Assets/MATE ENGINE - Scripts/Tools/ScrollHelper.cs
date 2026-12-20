@@ -1,69 +1,72 @@
-﻿using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
+using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(ScrollRect))]
-public class ScrollHelper : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+public class ScrollHelper : MonoBehaviour, IScrollHandler, IBeginDragHandler
 {
-    [Header("Smoothness (0 = instant, 1 = ultra slow)")]
+    [Tooltip("每帧完成的滚动比例（按每秒 60 帧计算），0 表示立即滚动")]
     [Range(0f, 1f)] public float smoothFactor = 0.1f;
-
-    [Header("Speed")]
-    [Tooltip("Wieviele Pixel pro Mausrad-Notch gescrollt werden (unabhängig von der Contentgröße).")]
     public float pixelsPerNotch = 80f;
-
-    [Tooltip("Optionaler Multiplikator für Touchpads/hohe Auflösung (wirkt auf Input.GetAxis-Wert).")]
     public float inputMultiplier = 1f;
 
     private ScrollRect scrollRect;
-    private RectTransform contentRT, viewportRT;
+    private TMP_Dropdown[] dropdowns;
+    private float originalSensitivity;
+    private float remaining;
 
-    private bool isPointerOver = false;
-    private float pixelVelocity = 0f; // Pixel/Frame (wird geglättet)
-
-    void Awake()
+    void OnEnable()
     {
         scrollRect = GetComponent<ScrollRect>();
-        contentRT = scrollRect.content;
-        viewportRT = scrollRect.viewport != null ? scrollRect.viewport : GetComponent<RectTransform>();
-
-        // Empfehlung: ScrollRect-Inertia aus, da wir die Glättung selber machen
-        // Du kannst das auskommentieren, wenn du die eingebaute Inertia behalten willst.
-        scrollRect.inertia = false;
+        dropdowns = GetComponentsInChildren<TMP_Dropdown>(true);
+        // 同一对象的两个滚动处理器都会收到事件，只让本组件计算滚轮位移。
+        originalSensitivity = scrollRect.scrollSensitivity;
+        scrollRect.scrollSensitivity = 0;
     }
 
-    void Update()
+    void OnDisable()
     {
-        if (contentRT == null || viewportRT == null) return;
-
-        // 1) Input einsammeln (Mausrad)
-        if (isPointerOver)
-        {
-            float wheel = Input.GetAxis("Mouse ScrollWheel"); // + hoch, - runter (je nach OS)
-            if (Mathf.Abs(wheel) > 0.0001f)
-            {
-                // in Pixel-Geschwindigkeit umrechnen
-                pixelVelocity += wheel * pixelsPerNotch * inputMultiplier;
-            }
-        }
-
-        // 2) Pixelgeschwindigkeit auf normalized Position anwenden
-        if (Mathf.Abs(pixelVelocity) > 0.001f)
-        {
-            float scrollable = Mathf.Max(1f, contentRT.rect.height - viewportRT.rect.height); // in Pixel
-            // Unitys verticalNormalizedPosition: 1 = Top, 0 = Bottom
-            // Ein positiver wheel-Wert soll nach oben scrollen → normalized nach OBEN = +delta
-            float deltaNormalized = (pixelVelocity / scrollable);
-
-            float v = scrollRect.verticalNormalizedPosition + deltaNormalized;
-            scrollRect.verticalNormalizedPosition = Mathf.Clamp01(v);
-
-            // 3) Glättung/Abklingen (exponential)
-            float decay = 1f - Mathf.Pow(1f - Mathf.Clamp01(smoothFactor), Time.unscaledDeltaTime * 60f);
-            pixelVelocity = Mathf.Lerp(pixelVelocity, 0f, decay);
-        }
+        remaining = 0;
+        if (scrollRect) scrollRect.scrollSensitivity = originalSensitivity;
     }
 
-    public void OnPointerEnter(PointerEventData eventData) => isPointerOver = true;
-    public void OnPointerExit(PointerEventData eventData) => isPointerOver = false;
+    private bool PopupOpen()
+    {
+        foreach (var dropdown in dropdowns)
+            if (dropdown && dropdown.IsExpanded) return true;
+        return false;
+    }
+
+    public void OnBeginDrag(PointerEventData data) => remaining = 0;
+
+    public void OnScroll(PointerEventData data)
+    {
+        if (scrollRect.isActiveAndEnabled && scrollRect.vertical && !PopupOpen())
+            remaining += data.scrollDelta.y * pixelsPerNotch * inputMultiplier;
+    }
+
+    void LateUpdate()
+    {
+        if (remaining == 0 && scrollRect.velocity == Vector2.zero) return;
+        if (PopupOpen() || !scrollRect.isActiveAndEnabled || !scrollRect.content)
+        {
+            remaining = 0;
+            scrollRect.StopMovement();
+            return;
+        }
+        if (remaining == 0) return;
+        var viewport = scrollRect.viewport ? scrollRect.viewport : (RectTransform)transform;
+        float range = scrollRect.content.rect.height - viewport.rect.height;
+        if (range <= 0)
+        {
+            remaining = 0;
+            return;
+        }
+        float fraction = smoothFactor <= 0 ? 1 : 1 - Mathf.Pow(1 - smoothFactor, Time.unscaledDeltaTime * 60);
+        float position = scrollRect.verticalNormalizedPosition + remaining * fraction / range;
+        scrollRect.verticalNormalizedPosition = Mathf.Clamp01(position);
+        remaining *= 1 - fraction;
+        if (position <= 0 || position >= 1 || Mathf.Abs(remaining) < .01f) remaining = 0;
+    }
 }
