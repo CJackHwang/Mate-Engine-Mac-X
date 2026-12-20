@@ -218,11 +218,12 @@ namespace LLMUnitySamples
 
         public void FixCaretSorting()
         {
-            GameObject caret = GameObject.Find($"{inputField.name} Input Caret");
+            var caret = inputField.textComponent.transform.parent.Find($"{inputField.name} Input Caret");
+            if (!caret) return;
             Canvas bubbleCanvas = caret.GetComponent<Canvas>();
             if (bubbleCanvas == null)
             {
-                bubbleCanvas = caret.AddComponent<Canvas>();
+                bubbleCanvas = caret.gameObject.AddComponent<Canvas>();
                 bubbleCanvas.overrideSorting = true;
                 bubbleCanvas.sortingOrder = 3;
             }

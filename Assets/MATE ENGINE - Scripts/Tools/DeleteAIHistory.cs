@@ -15,9 +15,10 @@ public class DeleteAIHistory : MonoBehaviour
 
     public void DeleteHistoryFiles()
     {
-        // Clear AnthropicChatHandler history in memory
-        var handler = FindAnyObjectByType<AnthropicChatHandler>();
-        if (handler != null) handler.ClearHistory();
+        foreach (var handler in FindObjectsByType<AnthropicChatHandler>(FindObjectsInactive.Include))
+            handler.ClearHistory();
+        foreach (var bot in FindObjectsByType<LLMUnitySamples.ChatBot>(FindObjectsInactive.Include))
+            if (bot.llmCharacter) bot.ClearBubbles();
 
         // Delete legacy LLMUnity files if they exist
         string[] legacyFiles = { "ZomeAI.json", "ZomeAI.cache" };

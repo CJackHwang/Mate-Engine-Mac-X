@@ -1,6 +1,5 @@
 using UnityEngine;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using UnityEngine.UI;
 using LLMUnity;
 #if ENABLE_INPUT_SYSTEM
@@ -25,6 +24,33 @@ namespace LLMUnitySamples
         public Sprite sprite;
         public Button stopButton;
 
+        public Transform inputContainer;
+        public float bottomPadding = 10f;
+        public Sprite roundedSprite16;
+        public Sprite roundedSprite32;
+        public Sprite roundedSprite64;
+        public AnthropicChatHandler llmCharacter;
+        public SoVITSTTSHandler ttsHandler;
+        public string inputPlaceholder = "Message me";
+        public Camera targetCamera;
+        public Material playerMaterial;
+        public Material aiMaterial;
+        public Material playerTextMaterial;
+        public Material aiTextMaterial;
+        public ScrollRect scrollRect;
+        public bool autoScrollOnNewMessage = true;
+        public bool respectUserScroll = true;
+        [Min(0)] public int maxMessages = 100;
+        public bool trimOnlyWhenAtBottom = true;
+        public bool enableOffscreenTrim = false;
+        public Color playerFontColor = Color.white;
+        public Color aiFontColor = Color.white;
+        public int cornerRadius = 16;
+
+        private bool layoutDirty;
+        private Animator avatarAnimator;
+        private static readonly int Talking = Animator.StringToHash("isTalking");
+        private readonly List<Bubble> replies = new();
         private InputBubble inputBubble;
         private List<Bubble> chatBubbles = new List<Bubble>();
         private bool blockInput = true;
@@ -34,13 +60,30 @@ namespace LLMUnitySamples
 
         void Start()
         {
+            if (!chatContainer || (!llmCharacter && !llmAgent))
+            {
+                Debug.LogWarning("聊天容器或聊天服务尚未绑定，已停用聊天输入。", this);
+                enabled = false;
+                return;
+            }
+            ConfigureBubbles();
+            CreateInput();
+            ShowLoadedMessages();
+            if (llmCharacter) llmCharacter.Warmup(WarmUpCallback);
+            else _ = llmAgent.Warmup(WarmUpCallback);
+        }
+
+        void ConfigureBubbles()
+        {
+            var rounded = cornerRadius <= 16 ? roundedSprite16 : cornerRadius <= 32 ? roundedSprite32 : roundedSprite64;
+            if (rounded) sprite = rounded;
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             playerUI = new BubbleUI
             {
                 sprite = sprite,
                 font = font,
                 fontSize = fontSize,
-                fontColor = fontColor,
+                fontColor = llmCharacter ? playerFontColor : fontColor,
                 bubbleColor = playerColor,
                 bottomPosition = 0,
                 leftPosition = 0,
@@ -52,26 +95,43 @@ namespace LLMUnitySamples
             aiUI = playerUI;
             aiUI.bubbleColor = aiColor;
             aiUI.leftPosition = 1;
+            if (llmCharacter) aiUI.fontColor = aiFontColor;
+        }
 
-            inputBubble = new InputBubble(chatContainer, playerUI, "InputBubble", "Loading...", 4);
+        void CreateInput()
+        {
+            inputBubble = new InputBubble(inputContainer ? inputContainer : chatContainer, playerUI, "InputBubble", "Loading...", 4);
             inputBubble.AddSubmitListener(OnInputFieldSubmit);
             inputBubble.AddValueChangedListener(OnValueChanged);
             inputBubble.setInteractable(false);
-            stopButton.gameObject.SetActive(true);
-            ShowLoadedMessages();
-            _ = llmAgent.Warmup(WarmUpCallback);
+            if (stopButton) stopButton.gameObject.SetActive(true);
         }
 
         Bubble AddBubble(string message, bool isPlayerMessage)
         {
             Bubble bubble = new Bubble(chatContainer, isPlayerMessage ? playerUI : aiUI, isPlayerMessage ? "PlayerBubble" : "AIBubble", message);
             chatBubbles.Add(bubble);
-            bubble.OnResize(UpdateBubblePositions);
+            var background = isPlayerMessage ? playerMaterial : aiMaterial;
+            if (background) bubble.GetOuterRectTransform().GetComponent<Image>().material = background;
+            var text = isPlayerMessage ? playerTextMaterial : aiTextMaterial;
+            if (text) bubble.GetRectTransform().GetComponent<Text>().material = text;
+
+            bubble.OnResize(() => layoutDirty = true);
+            layoutDirty = true;
             return bubble;
         }
 
         void ShowLoadedMessages()
         {
+            if (llmCharacter)
+            {
+                foreach (var entry in llmCharacter.chat)
+                {
+                    var bubble = AddBubble(entry.content, entry.role == "user");
+                    if (entry.role == "assistant" && ttsHandler) replies.Add(bubble);
+                }
+                return;
+            }
             for (int i = 1; i < llmAgent.chat.Count; i++) AddBubble(llmAgent.chat[i].content, i % 2 == 1);
         }
 
@@ -96,26 +156,79 @@ namespace LLMUnitySamples
 
             AddBubble(message, true);
             Bubble aiBubble = AddBubble("...", false);
-            Task chatTask = llmAgent.Chat(message, aiBubble.SetText, AllowInput);
+            if (llmCharacter) SendMessageToCharacter(message, aiBubble);
+            else _ = llmAgent.Chat(message, aiBubble.SetText, AllowInput);
             inputBubble.SetText("");
+        }
+
+        void SendMessageToCharacter(string message, Bubble reply)
+        {
+            var loader = FindAnyObjectByType<VRMLoader>();
+            var model = loader ? loader.GetCurrentModel() : null;
+            if (!model && loader) model = loader.mainModel;
+            avatarAnimator = model ? model.GetComponentInChildren<Animator>() : null;
+            if (avatarAnimator && avatarAnimator.HasParameter("isTalking", AnimatorControllerParameterType.Bool))
+                avatarAnimator.SetBool(Talking, true);
+            else avatarAnimator = null;
+
+            llmCharacter.Chat(message, text =>
+            {
+                if (!this || !chatBubbles.Contains(reply)) return;
+                reply.SetText(text);
+                if (!ttsHandler) return;
+                replies.Add(reply);
+                if (isActiveAndEnabled) ttsHandler.Speak(text);
+            }, () =>
+            {
+                if (this) AllowInput();
+            }, onError: error =>
+            {
+                if (this && chatBubbles.Contains(reply)) reply.SetText(error);
+            });
+        }
+
+        void OnEnable()
+        {
+            if (warmUpDone && !blockInput) AllowInput();
+        }
+
+        void OnDisable()
+        {
+            if (avatarAnimator) avatarAnimator.SetBool(Talking, false);
+            if (streamAudioSource) streamAudioSource.Stop();
+            if (ttsHandler) ttsHandler.Stop();
+        }
+
+        public void ClearBubbles()
+        {
+            if (ttsHandler) ttsHandler.Stop();
+            foreach (var bubble in chatBubbles) bubble.Destroy();
+            chatBubbles.Clear();
+            replies.Clear();
+            layoutDirty = true;
+            if (warmUpDone) AllowInput();
         }
 
         public void WarmUpCallback()
         {
             warmUpDone = true;
-            inputBubble.SetPlaceHolderText("Message me");
+            inputBubble.SetPlaceHolderText(inputPlaceholder);
             AllowInput();
         }
 
         public void AllowInput()
         {
+            if (avatarAnimator) avatarAnimator.SetBool(Talking, false);
             blockInput = false;
+            if (!isActiveAndEnabled || inputBubble == null) return;
+            inputBubble.setInteractable(true);
             inputBubble.ReActivateInputField();
         }
 
         public void CancelRequests()
         {
-            llmAgent.CancelRequests();
+            if (llmCharacter) llmCharacter.CancelRequests();
+            else if (llmAgent) llmAgent.CancelRequests();
             AllowInput();
         }
 
@@ -148,7 +261,8 @@ namespace LLMUnitySamples
 
         public void UpdateBubblePositions()
         {
-            float y = inputBubble.GetSize().y + inputBubble.GetRectTransform().offsetMin.y + bubbleSpacing;
+            lastBubbleOutsideFOV = -1;
+            float y = inputContainer ? bottomPadding + textPadding : inputBubble.GetSize().y + inputBubble.GetRectTransform().offsetMin.y + bubbleSpacing;
             float containerHeight = chatContainer.GetComponent<RectTransform>().rect.height;
             for (int i = chatBubbles.Count - 1; i >= 0; i--)
             {
@@ -157,31 +271,55 @@ namespace LLMUnitySamples
                 childRect.anchoredPosition = new Vector2(childRect.anchoredPosition.x, y);
 
                 // last bubble outside the container
-                if (y > containerHeight && lastBubbleOutsideFOV == -1)
+                if (enableOffscreenTrim && y > containerHeight && lastBubbleOutsideFOV == -1)
                 {
                     lastBubbleOutsideFOV = i;
                 }
                 y += bubble.GetSize().y + bubbleSpacing;
             }
+            if (scrollRect && scrollRect.content == chatContainer)
+                scrollRect.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, y + bottomPadding);
         }
 
         void Update()
         {
-            if (!inputBubble.inputFocused() && warmUpDone)
+            if (warmUpDone && !blockInput && !inputBubble.inputFocused())
             {
                 inputBubble.ActivateInputField();
                 StartCoroutine(BlockInteraction());
             }
-            if (lastBubbleOutsideFOV != -1)
+            if (!ttsHandler || !Input.GetMouseButtonDown(0)) return;
+            foreach (var reply in replies)
             {
-                // destroy bubbles outside the container
-                for (int i = 0; i <= lastBubbleOutsideFOV; i++)
+                var rect = reply.GetOuterRectTransform();
+                if (!RectTransformUtility.RectangleContainsScreenPoint(rect, Input.mousePosition, targetCamera)) continue;
+                if (ttsHandler.IsPlaying) ttsHandler.Stop();
+                else ttsHandler.Speak(reply.GetText());
+                break;
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (!layoutDirty) return;
+            layoutDirty = false;
+            bool atBottom = !scrollRect || scrollRect.verticalNormalizedPosition <= 0.01f;
+            UpdateBubblePositions();
+            int remove = lastBubbleOutsideFOV + 1;
+            if (maxMessages > 0 && (atBottom || !trimOnlyWhenAtBottom))
+                remove = Mathf.Max(remove, chatBubbles.Count - maxMessages);
+            if (remove > 0)
+            {
+                for (int i = 0; i < remove; i++)
                 {
+                    replies.Remove(chatBubbles[i]);
                     chatBubbles[i].Destroy();
                 }
-                chatBubbles.RemoveRange(0, lastBubbleOutsideFOV + 1);
-                lastBubbleOutsideFOV = -1;
+                chatBubbles.RemoveRange(0, remove);
+                UpdateBubblePositions();
             }
+            if (scrollRect && autoScrollOnNewMessage && (!respectUserScroll || atBottom))
+                scrollRect.verticalNormalizedPosition = 0f;
         }
 
         public void ExitGame()
@@ -193,7 +331,7 @@ namespace LLMUnitySamples
         bool onValidateWarning = true;
         void OnValidate()
         {
-            if (onValidateWarning && !llmAgent.remote && llmAgent.llm != null && llmAgent.llm.model == "")
+            if (onValidateWarning && llmAgent && !llmAgent.remote && llmAgent.llm != null && llmAgent.llm.model == "")
             {
                 Debug.LogWarning($"Please select a model in the {llmAgent.llm.gameObject.name} GameObject!");
                 onValidateWarning = false;

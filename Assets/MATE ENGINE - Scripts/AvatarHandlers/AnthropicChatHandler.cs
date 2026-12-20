@@ -44,7 +44,8 @@ public class AnthropicChatHandler : MonoBehaviour
 #pragma warning restore CS0649
 
     private List<Message> history = new List<Message>();
-    private bool isCancelled = false;
+    private UnityWebRequest activeRequest;
+    private Action finishRequest;
 
     // Expose chat list for ChatBot.ShowLoadedMessages compatibility
     public List<(string role, string content)> chat
@@ -69,35 +70,81 @@ public class AnthropicChatHandler : MonoBehaviour
 
     public void CancelRequests()
     {
-        isCancelled = true;
+        var pending = activeRequest;
+        activeRequest = null;
+        if (pending == null) return;
+        pending.Abort();
+        pending.Dispose();
+        var finish = finishRequest;
+        finishRequest = null;
+        finish?.Invoke();
     }
+
+    void OnDisable() => CancelRequests();
 
     public void ClearHistory()
     {
+        CancelRequests();
         history.Clear();
     }
 
-    /// <summary>
-    /// Send a message. Calls onReply with the full response, then onComplete.
-    /// Compatible with ChatBot.cs usage pattern.
-    /// </summary>
-    public void Chat(string userMessage, Action<string> onReply, Action onComplete)
+    public void Chat(string userMessage, Action<string> onReply, Action onComplete, Action<string> onError = null)
     {
-        isCancelled = false;
-        StartCoroutine(ChatCoroutine(userMessage, onReply, onComplete));
-    }
-
-    private IEnumerator ChatCoroutine(string userMessage, Action<string> onReply, Action onComplete)
-    {
+        CancelRequests();
         var data = SaveLoadHandler.Instance?.data;
-        if (data == null || string.IsNullOrEmpty(data.llmBaseUrl) || string.IsNullOrEmpty(data.llmAuthToken))
+        if (!isActiveAndEnabled || data == null || string.IsNullOrWhiteSpace(data.llmAuthToken) ||
+            !Uri.TryCreate(data.llmBaseUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            onReply?.Invoke("[LLM not configured. Set Base URL and Auth Token in settings.]");
+            onError?.Invoke("请在设置中检查聊天服务地址和访问令牌。");
             onComplete?.Invoke();
-            yield break;
+            return;
         }
 
-        // Trim history to max messages (same as cli_agent.py trim_history)
+        finishRequest = onComplete;
+        StartCoroutine(ChatCoroutine(userMessage, onReply, onError));
+    }
+
+    private IEnumerator ChatCoroutine(string message, Action<string> onReply, Action<string> onError)
+    {
+        UnityWebRequest req = null;
+        try
+        {
+            req = activeRequest = CreateRequest(message);
+            yield return req.SendWebRequest();
+            if (activeRequest != req) yield break;
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke($"聊天请求失败，状态码 {req.responseCode}");
+                yield break;
+            }
+            string reply = ExtractText(req.downloadHandler.text);
+            if (string.IsNullOrEmpty(reply))
+            {
+                onError?.Invoke("聊天服务没有返回有效文本。");
+                yield break;
+            }
+            history.Add(new Message { role = "user", content = message });
+            history.Add(new Message { role = "assistant", content = reply });
+            TrimHistory(SaveLoadHandler.Instance.data.llmMaxMessages);
+            onReply?.Invoke(reply);
+        }
+        finally
+        {
+            if (activeRequest == req)
+            {
+                activeRequest = null;
+                req?.Dispose();
+                var finish = finishRequest;
+                finishRequest = null;
+                finish?.Invoke();
+            }
+        }
+    }
+
+    private UnityWebRequest CreateRequest(string userMessage)
+    {
+        var data = SaveLoadHandler.Instance.data;
         TrimHistory(data.llmMaxMessages);
 
         var messages = new List<Message>(history)
@@ -117,7 +164,7 @@ public class AnthropicChatHandler : MonoBehaviour
         string jsonBody = JsonConvert.SerializeObject(payload);
         byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonBody);
 
-        using var req = new UnityWebRequest(url, "POST");
+        var req = new UnityWebRequest(url, "POST");
         req.uploadHandler = new UploadHandlerRaw(bodyRaw);
         req.downloadHandler = new DownloadHandlerBuffer();
         req.SetRequestHeader("x-api-key", data.llmAuthToken);
@@ -125,32 +172,7 @@ public class AnthropicChatHandler : MonoBehaviour
         req.SetRequestHeader("content-type", "application/json");
         req.timeout = 120;
 
-        yield return req.SendWebRequest();
-
-        if (isCancelled)
-        {
-            onComplete?.Invoke();
-            yield break;
-        }
-
-        if (req.result != UnityWebRequest.Result.Success)
-        {
-            string err = $"[API Error {req.responseCode}]: {req.downloadHandler.text}";
-            Debug.LogError("[AnthropicChatHandler] " + err);
-            onReply?.Invoke(err);
-            onComplete?.Invoke();
-            yield break;
-        }
-
-        string responseText = ExtractText(req.downloadHandler.text);
-
-        // Update history (same as cli_agent.py)
-        history.Add(new Message { role = "user", content = userMessage });
-        history.Add(new Message { role = "assistant", content = responseText });
-        TrimHistory(data.llmMaxMessages);
-
-        onReply?.Invoke(responseText);
-        onComplete?.Invoke();
+        return req;
     }
 
     private string ExtractText(string json)
@@ -158,17 +180,17 @@ public class AnthropicChatHandler : MonoBehaviour
         try
         {
             var resp = JsonConvert.DeserializeObject<ResponsePayload>(json);
-            if (resp?.content == null) return json;
+            if (resp?.content == null) return null;
             var sb = new StringBuilder();
             foreach (var block in resp.content)
-                if (block.type == "text" && !string.IsNullOrEmpty(block.text))
+                if (block?.type == "text" && !string.IsNullOrEmpty(block.text))
                     sb.Append(block.text);
             string result = sb.ToString().Trim();
-            return string.IsNullOrEmpty(result) ? json : result;
+            return result;
         }
-        catch
+        catch (JsonException)
         {
-            return json;
+            return null;
         }
     }
 

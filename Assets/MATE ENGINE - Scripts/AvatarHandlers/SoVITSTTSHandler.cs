@@ -1,14 +1,11 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 using UnityEngine.Networking;
 using Newtonsoft.Json;
 
 /// <summary>
-/// GPT-SoVITS TTS handler. Mirrors tts.py synthesize() exactly.
-/// AudioClips are cached in memory until application quit.
+/// 直接解码 GPT-SoVITS 返回的 WAV，播放完毕后释放未交给调用方的音频。
 /// </summary>
 public class SoVITSTTSHandler : MonoBehaviour
 {
@@ -30,78 +27,116 @@ public class SoVITSTTSHandler : MonoBehaviour
         public string media_type = "wav";
     }
 
-    private Coroutine _currentTTS;
-    private readonly Dictionary<string, AudioClip> _clipCache = new();
+    private Coroutine playback;
+    private UnityWebRequest request;
+    private AudioClip ownedClip;
 
-    public bool IsPlaying => _currentTTS != null;
+    public bool IsPlaying => playback != null;
 
     void Awake()
     {
-        if (audioSource == null)
-            audioSource = gameObject.AddComponent<AudioSource>();
+        if (audioSource == null) audioSource = gameObject.AddComponent<AudioSource>();
     }
 
-    void OnApplicationQuit()
-    {
-        foreach (var clip in _clipCache.Values)
-            if (clip != null) Destroy(clip);
-        _clipCache.Clear();
-    }
+    void OnDisable() => Stop();
 
-    /// <summary>Synthesize and play. Calls onClipReady with the AudioClip for caching by caller.</summary>
     public void Speak(string text, Action<AudioClip> onClipReady = null, Action onComplete = null)
     {
-        if (_currentTTS != null)
+        Stop();
+        var data = SaveLoadHandler.Instance?.data;
+        if (!isActiveAndEnabled || data == null || !data.ttsEnabled || string.IsNullOrWhiteSpace(text) ||
+            !Uri.TryCreate(data.ttsApiUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            StopCoroutine(_currentTTS);
-            if (audioSource != null) audioSource.Stop();
+            onComplete?.Invoke();
+            return;
         }
-        _currentTTS = StartCoroutine(SpeakCoroutine(text, onClipReady, onComplete));
+        playback = StartCoroutine(Play(null, text, onClipReady, onComplete));
     }
 
-    /// <summary>Play a cached AudioClip directly without re-synthesizing.</summary>
     public void PlayClip(AudioClip clip, Action onComplete = null)
     {
-        if (clip == null) return;
-        if (_currentTTS != null)
+        Stop();
+        if (!isActiveAndEnabled || !clip)
         {
-            StopCoroutine(_currentTTS);
-            if (audioSource != null) audioSource.Stop();
+            onComplete?.Invoke();
+            return;
         }
-        _currentTTS = StartCoroutine(PlayClipCoroutine(clip, onComplete));
+        playback = StartCoroutine(Play(clip, null, null, onComplete));
     }
 
     public void Stop()
     {
-        if (_currentTTS != null)
-        {
-            StopCoroutine(_currentTTS);
-            _currentTTS = null;
-        }
-        if (audioSource != null) audioSource.Stop();
+        if (playback == null) return;
+        var running = playback;
+        playback = null;
+        StopCoroutine(running);
+        ReleasePlayback();
     }
 
-    private IEnumerator PlayClipCoroutine(AudioClip clip, Action onComplete)
+    private void ReleasePlayback()
     {
-        if (audioSource != null)
+        if (request != null)
         {
+            if (!request.isDone) request.Abort();
+            request.Dispose();
+            request = null;
+        }
+        if (audioSource)
+        {
+            audioSource.Stop();
+            audioSource.clip = null;
+        }
+        if (ownedClip) Destroy(ownedClip);
+        ownedClip = null;
+    }
+
+    private IEnumerator Play(AudioClip clip, string text, Action<AudioClip> onClipReady, Action onComplete)
+    {
+        // 确保同步异常或立即结束时，StartCoroutine 的返回值不会覆盖清理后的状态。
+        yield return null;
+        var running = playback;
+        try
+        {
+            if (!clip && text != null)
+            {
+                request = CreateRequest(text);
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    Debug.LogWarning($"语音合成失败，状态码 {request.responseCode}");
+                    yield break;
+                }
+                clip = ownedClip = DownloadHandlerAudioClip.GetContent(request);
+            }
+            if (!clip || clip.length <= 0 || !audioSource || !audioSource.isActiveAndEnabled) yield break;
+            if (onClipReady != null)
+            {
+                // 回调接管音频的生命周期，支持之后调用 PlayClip 重播。
+                ownedClip = null;
+                onClipReady(clip);
+                if (playback != running) yield break;
+            }
+            if (text != null) audioSource.volume = SaveLoadHandler.Instance?.data.ttsVolume ?? 1f;
             audioSource.clip = clip;
+            audioSource.loop = false;
             audioSource.Play();
-            yield return new WaitWhile(() => audioSource.isPlaying);
+            while (audioSource && audioSource.isPlaying && audioSource.clip == clip) yield return null;
         }
-        _currentTTS = null;
-        onComplete?.Invoke();
+        finally
+        {
+            if (playback == running)
+            {
+                playback = null;
+                ReleasePlayback();
+                onComplete?.Invoke();
+            }
+        }
     }
 
-    private IEnumerator SpeakCoroutine(string text, Action<AudioClip> onClipReady, Action onComplete)
+    private UnityWebRequest CreateRequest(string text)
     {
-        var data = SaveLoadHandler.Instance?.data;
-        if (data == null || !data.ttsEnabled || string.IsNullOrEmpty(data.ttsApiUrl))
-        {
-            onComplete?.Invoke();
-            yield break;
-        }
-
+        var data = SaveLoadHandler.Instance.data;
         var payload = new TTSPayload
         {
             text = text,
@@ -119,57 +154,11 @@ public class SoVITSTTSHandler : MonoBehaviour
         string jsonBody = JsonConvert.SerializeObject(payload);
         byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(jsonBody);
 
-        using var req = new UnityWebRequest(data.ttsApiUrl, "POST");
+        var req = new UnityWebRequest(data.ttsApiUrl, "POST");
         req.uploadHandler = new UploadHandlerRaw(bodyRaw);
-        req.downloadHandler = new DownloadHandlerBuffer();
+        req.downloadHandler = new DownloadHandlerAudioClip(data.ttsApiUrl, AudioType.WAV);
         req.SetRequestHeader("content-type", "application/json");
         req.timeout = 120;
-
-        yield return req.SendWebRequest();
-
-        if (req.result != UnityWebRequest.Result.Success)
-        {
-            Debug.LogError($"[SoVITSTTSHandler] TTS error {req.responseCode}: {req.downloadHandler.text}");
-            onComplete?.Invoke();
-            yield break;
-        }
-
-        // Save to temp file to load as AudioClip (temp file kept until app quit)
-        string tmpPath = Path.Combine(Application.temporaryCachePath, $"tts_{DateTime.Now:yyyyMMdd_HHmmss}.wav");
-        File.WriteAllBytes(tmpPath, req.downloadHandler.data);
-
-        string fileUrl = "file://" + tmpPath;
-        using var audioReq = UnityWebRequestMultimedia.GetAudioClip(fileUrl, AudioType.WAV);
-        ((DownloadHandlerAudioClip)audioReq.downloadHandler).streamAudio = false;
-        yield return audioReq.SendWebRequest();
-
-        if (audioReq.result != UnityWebRequest.Result.Success)
-        {
-            Debug.LogError("[SoVITSTTSHandler] Failed to load audio: " + audioReq.error);
-            onComplete?.Invoke();
-            yield break;
-        }
-
-        AudioClip clip = DownloadHandlerAudioClip.GetContent(audioReq);
-        if (clip == null || clip.length <= 0)
-        {
-            Debug.LogError("[SoVITSTTSHandler] AudioClip is null or empty");
-            onComplete?.Invoke();
-            yield break;
-        }
-
-        // Notify caller so it can cache the clip
-        onClipReady?.Invoke(clip);
-
-        if (audioSource != null)
-        {
-            audioSource.volume = SaveLoadHandler.Instance?.data.ttsVolume ?? 1f;
-            audioSource.clip = clip;
-            audioSource.Play();
-            yield return new WaitWhile(() => audioSource.isPlaying);
-        }
-
-        _currentTTS = null;
-        onComplete?.Invoke();
+        return req;
     }
 }
