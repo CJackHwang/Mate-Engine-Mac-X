@@ -701,6 +701,7 @@ namespace CustomDancePlayer
 
             if (defaultController == null) defaultController = animator.runtimeAnimatorController;
             if (layerIndex < 0) layerIndex = animator.GetLayerIndex(danceLayerName);
+            if (layerIndex < 0 || !animator.HasState(layerIndex, Animator.StringToHash(danceLayerName + "." + danceStateName))) return false;
             if (stateHash == 0) stateHash = Animator.StringToHash(danceStateName);
 
             if (overrideController == null && defaultController != null)
@@ -780,7 +781,8 @@ namespace CustomDancePlayer
                 audioSource.Stop();
                 audioSource.clip = null;
             }
-            if (overrideController && placeholderClipCached)
+            // 内置动作不需要卸载，保留片段供退出过渡采样，下一次播放会覆盖它。
+            if (loadedEntry != null && !loadedEntry.builtIn && overrideController && placeholderClipCached)
                 overrideController[placeholderClipName] = placeholderClipCached;
             UnloadEntry(loadedEntry);
             loadedEntry = null;
@@ -819,6 +821,8 @@ namespace CustomDancePlayer
             UpdateTimeLabels(offset, currentTotalSeconds);
             SetWaiting(false);
             SetDancing(true);
+            // 开场和部分待机状态没有直达舞蹈的连线，显式切入以对齐声音与画面。
+            animator.CrossFadeInFixedTime(danceLayerName + "." + danceStateName, 0.15f, layerIndex, offset);
             ResumeAudio();
         }
 
@@ -831,6 +835,9 @@ namespace CustomDancePlayer
             currentTotalSeconds = 0f;
             SetDancing(false);
             SetWaiting(false);
+            if (loadedEntry?.builtIn == true && animator && animator.isActiveAndEnabled && animator.isInitialized
+                && IsOnDanceState() && animator.HasState(layerIndex, Animator.StringToHash(danceLayerName + ".Idle")))
+                animator.CrossFadeInFixedTime(danceLayerName + ".Idle", 0.15f, layerIndex);
             ReleaseDance();
             UnmuteFollower();
             UpdatePlayingNowLabel(null);
