@@ -257,6 +257,21 @@ public class VRMLoader : MonoBehaviour
         return true;
     }
 
+    public const string ModelAddress = "assets/__tempexport.prefab";
+
+    private static GameObject FindModelPrefab(AssetBundle bundle)
+    {
+        // 导出器会同时打包依赖，资源排序不能决定主模型。
+        var root = bundle.LoadAsset<GameObject>(ModelAddress);
+        if (root) return root;
+
+        // 旧版直接导出的预制体保留原名，仅在可以唯一确定模型时加载。
+        var objects = bundle.LoadAllAssets<GameObject>();
+        if (objects.Length == 1) return objects[0];
+        var avatars = objects.Where(obj => obj && obj.GetComponentInChildren<Animator>(true)).Take(2).ToArray();
+        return avatars.Length == 1 ? avatars[0] : null;
+    }
+
     private bool LoadAssetBundleModel(string path)
     {
         var bundle = AssetBundle.LoadFromFile(path);
@@ -266,10 +281,10 @@ public class VRMLoader : MonoBehaviour
             return false;
         }
 
-        var prefab = bundle.LoadAllAssets<GameObject>().FirstOrDefault();
+        var prefab = FindModelPrefab(bundle);
         if (prefab == null)
         {
-            Debug.LogError("[VRMLoader] No prefab found in AssetBundle.");
+            Debug.LogError("[VRMLoader] 模型包缺少主预制体或包含多个无法区分的模型。");
             bundle.Unload(true);
             return false;
         }

@@ -8,6 +8,11 @@ using System.Reflection;
 
 public class MEModelExporter : EditorWindow
 {
+    internal static string[] ModelAddresses(string[] assets, string root)
+    {
+        return assets.Select(path => path == root ? VRMLoader.ModelAddress : path).ToArray();
+    }
+
     private GameObject prefabToExport;
     private string bundleName = "custommodel";
 
@@ -82,10 +87,12 @@ public class MEModelExporter : EditorWindow
         // Also include any files referenced by components
         CollectComponentFileReferences(prefabToExport, allDependencies, exportFolder);
 
+        var assets = allDependencies.ToArray();
         AssetBundleBuild build = new AssetBundleBuild
         {
             assetBundleName = bundleName,
-            assetNames = allDependencies.ToArray()
+            assetNames = assets,
+            addressableNames = ModelAddresses(assets, assetPath)
         };
 
         BuildPipeline.BuildAssetBundles(tempBuildPath, new[] { build }, BuildAssetBundleOptions.ChunkBasedCompression, EditorUserBuildSettings.activeBuildTarget);
