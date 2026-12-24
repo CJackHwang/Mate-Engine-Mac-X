@@ -444,7 +444,7 @@ public sealed class AvatarLocomotionController : MonoBehaviour
 
     bool IsBaseIdle()
     {
-        if (Animator.GetBool("isWindowSit") || Animator.GetBool("isTaskbarSit")) return false;
+        if (Animator.GetBool("isDragging") || Animator.GetBool("isWindowSit") || Animator.GetBool("isTaskbarSit")) return false;
         AnimatorStateInfo s = Animator.GetCurrentAnimatorStateInfo(_baseLayerIndex);
         return s.IsName(BaseIdleStateName);
     }
