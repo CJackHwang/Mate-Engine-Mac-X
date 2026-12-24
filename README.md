@@ -4,7 +4,7 @@
 
 **把你喜欢的 VRM 角色放在 Mac 桌面上。**
 
-![版本](https://img.shields.io/badge/版本-1.2.0-7056C8)
+![版本](https://img.shields.io/badge/开发版-1.2.0-7056C8)
 ![平台](https://img.shields.io/badge/macOS-12%2B-24292F)
 ![引擎](https://img.shields.io/badge/Unity-6000.4.8f1-455A64)
 
@@ -20,7 +20,9 @@
 
 这是 [Mate Engine](https://github.com/shinyflvre/Mate-Engine) 的非官方社区移植版，基于 [BNDSer 的 macOS 移植](https://github.com/BNDSer/Mate-Engine-Mac) 继续开发。角色可以坐在窗口边缘、跟随鼠标，也能随系统音乐跳舞。
 
-## 1.2.0 更新
+## 1.2.0 预览（待发布）
+
+以下内容对应当前开发分支。下载时请以 [Releases](https://github.com/CJackHwang/Mate-Engine-Mac-X/releases) 中标注的版本为准。
 
 [查看完整更新和社区贡献](CHANGELOG.md)
 
@@ -29,7 +31,13 @@
 | 设置面板 | 13 个分区，舞蹈数量和固定编号各占一行。滚动语言下拉列表时，背景保持原位。 |
 | 模型导入 | 使用独立的 macOS 原生文件选择器，异步等待选择结果。模型库按需加载缩略图，分开保存同名模型的预览。 |
 | 角色互动 | 修正部分模型的头部跟踪偏差，改善切换舞蹈失败后的恢复。 |
+| 动作播放器 | 自定义模组后列出 17 个内置舞蹈和 6 个待机动作。可从开场或待机直接切入所选动作。 |
+| 桌面行走 | 在「窗口行为」中开启「桌面行走」，可选「轻快行走与转身」。默认关闭，拖动角色会中止行走和转身。 |
+| 模型库 | 加载 `.me` 时优先选择指定的主模型。旧包无法确定主模型时停止加载。更新缩略图时保留最新的模型记录。 |
+| Steam 订阅 | 多个订阅同名时跳过自动匹配，避免误取消订阅。 |
 | 聊天与语音 | 在设置中展开连接选项，配置 Anthropic 兼容服务和 GPT-SoVITS。语音默认关闭。 |
+
+**仍在验证**　[Mac mini M4 启动崩溃 #5](https://github.com/CJackHwang/Mate-Engine-Mac-X/issues/5) 仍需受影响设备复测。Steam 在线订阅流程尚未完成端到端验证。
 
 ## 快速开始
 
@@ -65,6 +73,8 @@
 | `NOTARIZE=1` | 使用已配置的 Apple 开发者凭据进行公证 |
 
 ## 许可与致谢
+
+[上游公告](https://github.com/shinyflvre/Mate-Engine/blob/25caed4d5f275b5d6f859ebb885927424c793c51/README.md) 说明，官方计划在 X4.2 后停止向 GitHub 发布源码更新，保留公开仓库并欢迎社区继续维护移植版。本项目独立维护，版本号与上游各自独立。
 
 请阅读 [LICENSE.md](LICENSE.md) 中的代码和素材条款。原作素材归 Shiny 等相应权利人所有，默认角色模型归 [Yorshka Shop](https://yorshkasencho.booth.pm/) 所有。请勿随自行发布的构建再分发默认模型。使用社区版不自动获得付费 DLC 权益。
 
