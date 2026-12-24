@@ -20,7 +20,7 @@ public class ModRemoveButton : MonoBehaviour
     void OnClick()
     {
         ulong id = workshopId;
-        if (id == 0UL) id = ResolveWorkshopIdForPath(filePath);
+        if (id == 0UL) id = MEModHandler.ResolveWorkshopIdForPath(filePath);
         if (id != 0UL && SteamManager.Initialized)
         {
             var h = SteamWorkshopHandler.Instance;
@@ -36,33 +36,5 @@ public class ModRemoveButton : MonoBehaviour
         if (modHandler != null) modHandler.SendMessage("LoadAllModsInFolder", SendMessageOptions.DontRequireReceiver);
         var dance = FindAnyObjectByType<CustomDancePlayer.AvatarDanceHandler>();
         if (dance != null) dance.RescanMods();
-    }
-
-    ulong ResolveWorkshopIdForPath(string localPath)
-    {
-        try
-        {
-            if (!SteamManager.Initialized) return 0UL;
-            uint count = SteamUGC.GetNumSubscribedItems();
-            if (count == 0) return 0UL;
-
-            var ids = new PublishedFileId_t[count];
-            SteamUGC.GetSubscribedItems(ids, count);
-
-            string targetName = Path.GetFileName(localPath);
-            for (int i = 0; i < ids.Length; i++)
-            {
-                if (!SteamUGC.GetItemInstallInfo(ids[i], out ulong _, out string installPath, 1024, out uint _)) continue;
-                if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath)) continue;
-                var top = Directory.GetFiles(installPath, "*", SearchOption.TopDirectoryOnly);
-                for (int f = 0; f < top.Length; f++)
-                {
-                    if (string.Equals(Path.GetFileName(top[f]), targetName, System.StringComparison.OrdinalIgnoreCase))
-                        return ids[i].m_PublishedFileId;
-                }
-            }
-        }
-        catch { }
-        return 0UL;
     }
 }

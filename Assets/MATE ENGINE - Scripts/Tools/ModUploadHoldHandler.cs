@@ -4,7 +4,6 @@ using TMPro;
 using UnityEngine.EventSystems;
 using System.Collections;
 using System.IO;
-using Steamworks;
 using SFB;
 
 public class ModUploadHoldHandler : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
@@ -143,7 +142,7 @@ public class ModUploadHoldHandler : MonoBehaviour, IPointerDownHandler, IPointer
     void UpdateLabel()
     {
         if (labelText == null) return;
-        bool isUpdate = ResolveWorkshopIdForPath(modBtn != null ? modBtn.filePath : null) != 0UL;
+        bool isUpdate = MEModHandler.ResolveWorkshopIdForPath(modBtn != null ? modBtn.filePath : null) != 0UL;
         labelText.text = isUpdate ? LocText.T("UPDATE", fallbackUpdate) : LocText.T("UPLOAD", fallbackUpload);
     }
 
@@ -251,32 +250,5 @@ public class ModUploadHoldHandler : MonoBehaviour, IPointerDownHandler, IPointer
             StopCoroutine(holdRoutine);
             holdRoutine = null;
         }
-    }
-
-    ulong ResolveWorkshopIdForPath(string localPath)
-    {
-        try
-        {
-            if (!SteamManager.Initialized) return 0UL;
-            if (string.IsNullOrEmpty(localPath)) return 0UL;
-            uint count = SteamUGC.GetNumSubscribedItems();
-            if (count == 0) return 0UL;
-
-            var ids = new PublishedFileId_t[count];
-            SteamUGC.GetSubscribedItems(ids, count);
-
-            string targetName = Path.GetFileName(localPath);
-            for (int i = 0; i < ids.Length; i++)
-            {
-                if (!SteamUGC.GetItemInstallInfo(ids[i], out ulong _, out string installPath, 1024, out uint _)) continue;
-                if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath)) continue;
-                var top = Directory.GetFiles(installPath, "*", SearchOption.TopDirectoryOnly);
-                for (int f = 0; f < top.Length; f++)
-                    if (string.Equals(Path.GetFileName(top[f]), targetName, System.StringComparison.OrdinalIgnoreCase))
-                        return ids[i].m_PublishedFileId;
-            }
-        }
-        catch { }
-        return 0UL;
     }
 }

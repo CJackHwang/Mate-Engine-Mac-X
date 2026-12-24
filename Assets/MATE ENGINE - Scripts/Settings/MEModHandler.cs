@@ -475,7 +475,6 @@ public class MEModHandler : MonoBehaviour
             {
                 rm.button = removeBtn;
                 rm.filePath = mod.localPath;
-                rm.workshopId = ResolveWorkshopIdForPath(mod.localPath);
             }
             else
             {
@@ -487,7 +486,7 @@ public class MEModHandler : MonoBehaviour
         }
     }
 
-    ulong ResolveWorkshopIdForPath(string localPath)
+    internal static ulong ResolveWorkshopIdForPath(string localPath)
     {
         try
         {
@@ -498,18 +497,20 @@ public class MEModHandler : MonoBehaviour
             var ids = new Steamworks.PublishedFileId_t[count];
             SteamUGC.GetSubscribedItems(ids, count);
 
+            if (string.IsNullOrEmpty(localPath)) return 0UL;
             string targetName = Path.GetFileName(localPath);
+            ulong match = 0;
             for (int i = 0; i < ids.Length; i++)
             {
                 if (!SteamUGC.GetItemInstallInfo(ids[i], out ulong _, out string installPath, 1024, out uint _)) continue;
                 if (string.IsNullOrEmpty(installPath) || !Directory.Exists(installPath)) continue;
-                var top = Directory.GetFiles(installPath, "*", SearchOption.TopDirectoryOnly);
-                for (int f = 0; f < top.Length; f++)
-                {
-                    if (string.Equals(Path.GetFileName(top[f]), targetName, StringComparison.OrdinalIgnoreCase))
-                        return ids[i].m_PublishedFileId;
-                }
+                if (!Directory.EnumerateFiles(installPath).Any(file =>
+                    string.Equals(Path.GetFileName(file), targetName, StringComparison.OrdinalIgnoreCase))) continue;
+                // 多个订阅同名时不能凭枚举顺序决定更新或取消哪一个。
+                if (match != 0 && match != ids[i].m_PublishedFileId) return 0;
+                match = ids[i].m_PublishedFileId;
             }
+            return match;
         }
         catch { }
         return 0UL;
