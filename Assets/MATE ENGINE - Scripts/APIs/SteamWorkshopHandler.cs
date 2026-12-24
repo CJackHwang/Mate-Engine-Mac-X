@@ -390,31 +390,17 @@ public class SteamWorkshopHandler : MonoBehaviour
 
     void SaveSteamFileIdAvatar(AvatarLibraryMenu.AvatarEntry updatedEntry)
     {
-        string path = Path.Combine(Application.persistentDataPath, "avatars.json");
-        if (!File.Exists(path)) return;
-
-        try
+        AvatarLibraryMenu.MutateLibrary(entries =>
         {
-            var list = JsonConvert.DeserializeObject<List<AvatarLibraryMenu.AvatarEntry>>(File.ReadAllText(path));
-            foreach (var item in list)
-            {
-                if (item.filePath == updatedEntry.filePath)
-                {
-                    item.steamFileId = updatedEntry.steamFileId;
-
-                    string workshopDir = Path.GetFullPath(Path.Combine(Application.persistentDataPath, "Steam Workshop"));
-                    string fileFull = string.IsNullOrEmpty(item.filePath) ? "" : Path.GetFullPath(item.filePath);
-                    bool isInsideWorkshop = !string.IsNullOrEmpty(fileFull) &&
-                                            fileFull.StartsWith(workshopDir, StringComparison.OrdinalIgnoreCase);
-                    item.isSteamWorkshop = isInsideWorkshop;
-
-                    if (!isInsideWorkshop) item.isOwner = true;
-                    break;
-                }
-            }
-            File.WriteAllText(path, JsonConvert.SerializeObject(list, Formatting.Indented));
-        }
-        catch { }
+            var item = entries.FirstOrDefault(e => e != null && e.filePath == updatedEntry.filePath);
+            if (item == null) return false;
+            item.steamFileId = updatedEntry.steamFileId;
+            string workshopDir = Path.GetFullPath(Path.Combine(Application.persistentDataPath, "Steam Workshop"));
+            string fileFull = string.IsNullOrEmpty(item.filePath) ? "" : Path.GetFullPath(item.filePath);
+            item.isSteamWorkshop = fileFull.StartsWith(workshopDir, StringComparison.OrdinalIgnoreCase);
+            if (!item.isSteamWorkshop) item.isOwner = true;
+            return true;
+        });
     }
 
     void OpenWorkshopPage(ulong fileId)

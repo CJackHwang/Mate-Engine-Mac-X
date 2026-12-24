@@ -89,20 +89,14 @@ public class UploadButtonHoldHandler : MonoBehaviour, IPointerDownHandler, IPoin
 
             string destinationPath = AvatarLibraryMenu.ThumbnailPath(thumbnailsFolder, entry.filePath);
             File.Copy(source, destinationPath, true);
-            entry.thumbnailPath = destinationPath;
-
-            string avatarsJsonPath = Path.Combine(Application.persistentDataPath, "avatars.json");
-            if (File.Exists(avatarsJsonPath))
+            if (!AvatarLibraryMenu.MutateLibrary(entries =>
             {
-                var json = File.ReadAllText(avatarsJsonPath);
-                var list = JsonConvert.DeserializeObject<List<AvatarLibraryMenu.AvatarEntry>>(json);
-                var match = list.FirstOrDefault(e => e.filePath == entry.filePath);
-                if (match != null)
-                {
-                    match.thumbnailPath = destinationPath;
-                    File.WriteAllText(avatarsJsonPath, JsonConvert.SerializeObject(list, Formatting.Indented));
-                }
-            }
+                var match = entries.FirstOrDefault(e => e != null && e.filePath == entry.filePath);
+                if (match == null) return false;
+                match.thumbnailPath = destinationPath;
+                return true;
+            })) return;
+            entry.thumbnailPath = destinationPath;
 
             var menu = GameObject.FindAnyObjectByType<AvatarLibraryMenu>();
             if (menu != null) menu.ReloadAvatars();

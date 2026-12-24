@@ -34,7 +34,6 @@ public class AvatarLibraryMenu : MonoBehaviour
     [SerializeField] private float liveUpdateInterval = 3f;
 
 
-    private string avatarsJsonPath => Path.Combine(Application.persistentDataPath, "avatars.json");
     private string thumbnailsFolder => Path.Combine(Application.persistentDataPath, "Thumbnails");
 
     private List<AvatarEntry> avatarEntries = new List<AvatarEntry>();
@@ -118,21 +117,9 @@ public class AvatarLibraryMenu : MonoBehaviour
     {
         avatarEntries.Clear();
 
-        if (File.Exists(avatarsJsonPath))
+        MutateLibrary(entries =>
         {
-            try
-            {
-                string json = File.ReadAllText(avatarsJsonPath);
-                avatarEntries = JsonConvert.DeserializeObject<List<AvatarEntry>>(json) ?? new List<AvatarEntry>();
-            }
-            catch (System.Exception e)
-            {
-                Debug.LogError("[AvatarLibraryMenu] Failed to load avatars.json: " + e.Message);
-            }
-        }
-
-        try
-        {
+            avatarEntries = entries;
             string workshopDir = Path.GetFullPath(Path.Combine(Application.persistentDataPath, "Steam Workshop"));
             bool changed = false;
 
@@ -152,15 +139,9 @@ public class AvatarLibraryMenu : MonoBehaviour
                 }
             }
 
-            if (changed)
-            {
-                string newJson = JsonConvert.SerializeObject(avatarEntries, Formatting.Indented);
-                File.WriteAllText(avatarsJsonPath, newJson);
-            }
-        }
-        catch { }
+            return changed;
+        });
     }
-
 
     internal IEnumerator Populate()
     {
@@ -282,13 +263,11 @@ public class AvatarLibraryMenu : MonoBehaviour
             nsfwToggle.onValueChanged.RemoveAllListeners();
             nsfwToggle.onValueChanged.AddListener((val) =>
             {
+                bool previous = entry.isNSFW;
                 entry.isNSFW = val;
-                var match = avatarEntries.FirstOrDefault(e => e?.filePath == entry.filePath);
-                if (match != null)
-                {
-                    match.isNSFW = val;
-                    SaveAvatars();
-                }
+                if (SaveFlag(entry) != null) return;
+                entry.isNSFW = previous;
+                nsfwToggle.SetIsOnWithoutNotify(previous);
             });
 
         }
@@ -320,13 +299,9 @@ public class AvatarLibraryMenu : MonoBehaviour
                 if (nsfwToggle != null)
                     entry.isNSFW = nsfwToggle.isOn;
 
-                var match = avatarEntries.FirstOrDefault(e => e?.filePath == entry.filePath);
+                var match = SaveFlag(entry);
                 if (match != null)
-                {
-                    match.isNSFW = entry.isNSFW;
-                    SaveAvatars();
                     SteamWorkshopHandler.Instance.UploadToWorkshop(match, uploadSlider);
-                }
             });
 
             var handler = uploadButton.GetComponent<UploadButtonHoldHandler>();
@@ -383,51 +358,33 @@ public class AvatarLibraryMenu : MonoBehaviour
 
     public static void AddAvatarToLibrary(string displayName, string author, string version, string fileType, string filePath, Texture2D thumbnail, int polygonCount)
     {
-        string avatarsJsonPath = Path.Combine(Application.persistentDataPath, "avatars.json");
         string thumbnailsFolder = Path.Combine(Application.persistentDataPath, "Thumbnails");
-
-        if (!Directory.Exists(thumbnailsFolder))
-            Directory.CreateDirectory(thumbnailsFolder);
-
-        List<AvatarEntry> entries = new List<AvatarEntry>();
-
-        if (File.Exists(avatarsJsonPath))
+        Directory.CreateDirectory(thumbnailsFolder);
+        MutateLibrary(entries =>
         {
-            try
-            {
-                string json = File.ReadAllText(avatarsJsonPath);
-                entries = JsonConvert.DeserializeObject<List<AvatarEntry>>(json);
-            }
-            catch (JsonException ex)
-            {
-                Debug.LogWarning("模型库读取失败，已保留原文件。" + ex.Message);
-                return;
-            }
-        }
-        if (entries == null) return;
-        var existing = entries.FirstOrDefault(e => e?.filePath == filePath);
-        // 已有自定义缩略图保持原样，仅在旧记录共用同一图片时拆分。
-        if (existing != null && (thumbnail == null || !ThumbnailInUse(entries, existing))) return;
+            var existing = entries.FirstOrDefault(e => SameModelPath(e?.filePath, filePath));
+            // 已有自定义缩略图保持原样，仅在旧记录共用同一图片时拆分。
+            if (existing != null && (thumbnail == null || !ThumbnailInUse(entries, existing))) return false;
 
-        string thumbnailPath = ThumbnailPath(thumbnailsFolder, filePath);
-        if (thumbnail != null) File.WriteAllBytes(thumbnailPath, thumbnail.EncodeToPNG());
-        if (existing != null)
-            existing.thumbnailPath = thumbnailPath;
-        else
-            entries.Add(new AvatarEntry
-            {
-                displayName = displayName,
-                author = author,
-                version = version,
-                fileType = fileType,
-                filePath = filePath,
-                thumbnailPath = thumbnailPath,
-                polygonCount = polygonCount,
-                isOwner = true
-            });
+            string thumbnailPath = ThumbnailPath(thumbnailsFolder, filePath);
+            if (thumbnail != null) File.WriteAllBytes(thumbnailPath, thumbnail.EncodeToPNG());
+            if (existing != null)
+                existing.thumbnailPath = thumbnailPath;
+            else
+                entries.Add(new AvatarEntry
+                {
+                    displayName = displayName,
+                    author = author,
+                    version = version,
+                    fileType = fileType,
+                    filePath = filePath,
+                    thumbnailPath = thumbnailPath,
+                    polygonCount = polygonCount,
+                    isOwner = true
+                });
 
-        string newJson = JsonConvert.SerializeObject(entries, Formatting.Indented);
-        File.WriteAllText(avatarsJsonPath, newJson);
+            return true;
+        });
     }
 
     public void ReloadAvatars()
@@ -453,24 +410,13 @@ public class AvatarLibraryMenu : MonoBehaviour
     internal void RemoveAvatar(AvatarEntry entryToRemove)
     {
         if (entryToRemove == null) return;
-        string avatarsJsonPath = Path.Combine(Application.persistentDataPath, "avatars.json");
-
-        if (!File.Exists(avatarsJsonPath))
-            return;
-
-        List<AvatarEntry> entries = new List<AvatarEntry>();
-
-        try
+        bool removeThumbnail = false;
+        if (!MutateLibrary(entries =>
         {
-            string json = File.ReadAllText(avatarsJsonPath);
-            entries = JsonConvert.DeserializeObject<List<AvatarEntry>>(json);
-        }
-        catch (JsonException ex)
-        {
-            Debug.LogWarning("模型库读取失败，已取消删除。" + ex.Message);
-            return;
-        }
-        if (entries == null || entries.RemoveAll(e => SameModelPath(e?.filePath, entryToRemove.filePath)) == 0) return;
+            if (entries.RemoveAll(e => SameModelPath(e?.filePath, entryToRemove.filePath)) == 0) return false;
+            removeThumbnail = !ThumbnailInUse(entries, entryToRemove);
+            return true;
+        })) return;
 
         if (entryToRemove.isSteamWorkshop && File.Exists(entryToRemove.filePath))
         {
@@ -485,7 +431,7 @@ public class AvatarLibraryMenu : MonoBehaviour
             }
         }
 
-        if (File.Exists(entryToRemove.thumbnailPath) && !ThumbnailInUse(entries, entryToRemove))
+        if (removeThumbnail && File.Exists(entryToRemove.thumbnailPath))
         {
             try
             {
@@ -493,9 +439,6 @@ public class AvatarLibraryMenu : MonoBehaviour
             }
             catch { }
         }
-
-        string newJson = JsonConvert.SerializeObject(entries, Formatting.Indented);
-        File.WriteAllText(avatarsJsonPath, newJson);
 
         var settings = SaveLoadHandler.Instance;
         if (settings && SameModelPath(settings.data?.selectedModelPath, entryToRemove.filePath))
@@ -510,11 +453,57 @@ public class AvatarLibraryMenu : MonoBehaviour
         }
         ReloadAvatars();
     }
-    private void SaveAvatars()
+
+    // 先读取最新记录，再只合并此次变更，避免旧界面覆盖导入或订阅更新。
+    private static readonly object LibraryGate = new object();
+
+    internal static bool MutateLibrary(Func<List<AvatarEntry>, bool> change, string persistentPath = null)
     {
-        string avatarsJsonPath = Path.Combine(Application.persistentDataPath, "avatars.json");
-        string newJson = JsonConvert.SerializeObject(avatarEntries, Formatting.Indented);
-        File.WriteAllText(avatarsJsonPath, newJson);
+        string path = Path.Combine(persistentPath ?? Application.persistentDataPath, "avatars.json");
+        string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            lock (LibraryGate)
+            using (var gate = new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+            {
+                gate.Lock(0, 1);
+                var entries = File.Exists(path)
+                    ? JsonConvert.DeserializeObject<List<AvatarEntry>>(File.ReadAllText(path))
+                    : new List<AvatarEntry>();
+                if (entries == null || !change(entries)) return false;
+                try
+                {
+                    File.WriteAllText(temp, JsonConvert.SerializeObject(entries, Formatting.Indented));
+                    if (File.Exists(path)) File.Replace(temp, path, null);
+                    else File.Move(temp, path);
+                    return true;
+                }
+                finally
+                {
+                    if (File.Exists(temp)) File.Delete(temp);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JsonException || ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
+        {
+            Debug.LogWarning("模型库读写失败，已保留原文件。" + ex.Message);
+            return false;
+        }
     }
 
+    private AvatarEntry SaveFlag(AvatarEntry entry)
+    {
+        AvatarEntry match = null;
+        bool unchanged = false;
+        bool saved = MutateLibrary(entries =>
+        {
+            match = entries.FirstOrDefault(e => SameModelPath(e?.filePath, entry.filePath));
+            if (match == null) return false;
+            unchanged = match.isNSFW == entry.isNSFW;
+            if (unchanged) return false;
+            match.isNSFW = entry.isNSFW;
+            return true;
+        });
+        return saved || unchanged ? match : null;
+    }
 }

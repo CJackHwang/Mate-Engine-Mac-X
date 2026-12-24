@@ -125,10 +125,7 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
             var subscribedIds = new HashSet<ulong>(snapshot.Select(s => s.id.m_PublishedFileId));
 
             bool modsCleaned = CleanupUnsubscribedWorkshopMods(subscribedIds, modsDir, tempCachePath, persistentPath);
-            bool avatarsCleaned = CleanupUnsubscribedWorkshopAvatars(subscribedIds, workshopDir, persistentPath);
-
-            var avatarEntries = ReadAvatarEntries(persistentPath);
-            bool avatarChanged = false;
+            var models = new List<(PublishedFileId_t id, string file, bool needsUpdate)>();
             bool modsChanged = modsCleaned;
 
             foreach (var item in snapshot)
@@ -160,22 +157,19 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
                         if (changed) modsChanged = true;
                         continue;
                     }
-                    bool avChanged = HandleAvatarFile(item.id, file, item.needsUpdate, avatarEntries, workshopDir, persistentPath);
-                    if (avChanged) avatarChanged = true;
-                    continue;
                 }
 
-                if (ext == ".vrm")
-                {
-                    bool avChanged = HandleAvatarFile(item.id, file, item.needsUpdate, avatarEntries, workshopDir, persistentPath);
-                    if (avChanged) avatarChanged = true;
-                    continue;
-                }
+                if (ext == ".me" || ext == ".vrm")
+                    models.Add((item.id, file, item.needsUpdate));
             }
 
-            if (avatarChanged || avatarsCleaned) SaveAvatarEntries(avatarEntries, persistentPath);
-
-            res.AvatarsChanged = avatarChanged || avatarsCleaned;
+            res.AvatarsChanged = AvatarLibraryMenu.MutateLibrary(entries =>
+            {
+                bool changed = CleanupUnsubscribedWorkshopAvatars(subscribedIds, workshopDir, persistentPath, entries);
+                foreach (var model in models)
+                    changed |= HandleAvatarFile(model.id, model.file, model.needsUpdate, entries, workshopDir, persistentPath);
+                return changed;
+            }, persistentPath);
             res.ModsChanged = modsChanged;
             return res;
         });
@@ -199,8 +193,8 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         var target = Path.Combine(folder, name);
         var alternate = Path.Combine(folder, $"{id}_{name}");
         // 同名的首个订阅被移除后，后续订阅仍沿用原来的文件路径。
-        if (entries.Any(e => e.steamFileId == id && e.filePath == alternate)) return alternate;
-        return entries.Any(e => e.filePath == target && e.steamFileId != id) ? alternate : target;
+        if (entries.Any(e => e != null && e.steamFileId == id && e.filePath == alternate)) return alternate;
+        return entries.Any(e => e != null && e.filePath == target && e.steamFileId != id) ? alternate : target;
     }
 
     private bool HandleAvatarFile(PublishedFileId_t fileId, string sourcePath, bool needsUpdate, List<AvatarLibraryMenu.AvatarEntry> avatarEntries, string workshopDir, string persistentPath)
@@ -208,7 +202,7 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         string targetPath = WorkshopTarget(workshopDir, Path.GetFileName(sourcePath), fileId.m_PublishedFileId, avatarEntries);
         bool copiedModel = CopyFileIfNeeded(sourcePath, targetPath, needsUpdate);
 
-        bool alreadyRegistered = avatarEntries.Any(e => e.filePath == targetPath);
+        bool alreadyRegistered = avatarEntries.Any(e => e != null && e.filePath == targetPath);
 
         string installDir = Path.GetDirectoryName(sourcePath) ?? "";
         string displayName = Path.GetFileNameWithoutExtension(sourcePath);
@@ -276,7 +270,7 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         }
         else
         {
-            var entry = avatarEntries.First(e => e.filePath == targetPath);
+            var entry = avatarEntries.First(e => e != null && e.filePath == targetPath);
             bool metaChanged = false;
 
             if (entry.displayName != displayName) { entry.displayName = displayName; metaChanged = true; }
@@ -414,9 +408,8 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         return changed;
     }
 
-    private bool CleanupUnsubscribedWorkshopAvatars(HashSet<ulong> subscribedIds, string workshopDir, string persistentPath)
+    private bool CleanupUnsubscribedWorkshopAvatars(HashSet<ulong> subscribedIds, string workshopDir, string persistentPath, List<AvatarLibraryMenu.AvatarEntry> avatars)
     {
-        var avatars = ReadAvatarEntries(persistentPath);
         bool changed = false;
         string workshopFull = Path.GetFullPath(workshopDir);
         string thumbsDir = Path.GetFullPath(Path.Combine(persistentPath, "Thumbnails"));
@@ -424,7 +417,7 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
         for (int i = avatars.Count - 1; i >= 0; i--)
         {
             var a = avatars[i];
-            if (!(a.isSteamWorkshop && a.steamFileId != 0 && !subscribedIds.Contains(a.steamFileId))) continue;
+            if (a == null || !(a.isSteamWorkshop && a.steamFileId != 0 && !subscribedIds.Contains(a.steamFileId))) continue;
 
             string fileFull = string.IsNullOrEmpty(a.filePath) ? "" : Path.GetFullPath(a.filePath);
             string thumbFull = string.IsNullOrEmpty(a.thumbnailPath) ? "" : Path.GetFullPath(a.thumbnailPath);
@@ -450,22 +443,7 @@ public class SteamWorkshopAutoLoader : MonoBehaviour
             }
         }
 
-        if (changed) SaveAvatarEntries(avatars, persistentPath);
         return changed;
-    }
-
-    private List<AvatarLibraryMenu.AvatarEntry> ReadAvatarEntries(string persistentPath)
-    {
-        string path = Path.Combine(persistentPath, "avatars.json");
-        if (!File.Exists(path)) return new List<AvatarLibraryMenu.AvatarEntry>();
-        try { return JsonConvert.DeserializeObject<List<AvatarLibraryMenu.AvatarEntry>>(File.ReadAllText(path)) ?? new List<AvatarLibraryMenu.AvatarEntry>(); }
-        catch { return new List<AvatarLibraryMenu.AvatarEntry>(); }
-    }
-
-    private void SaveAvatarEntries(List<AvatarLibraryMenu.AvatarEntry> entries, string persistentPath)
-    {
-        string path = Path.Combine(persistentPath, "avatars.json");
-        try { File.WriteAllText(path, JsonConvert.SerializeObject(entries, Formatting.Indented)); } catch { }
     }
 
     private void TryCopyThumbFromME(string mePath, string persistentPath)
